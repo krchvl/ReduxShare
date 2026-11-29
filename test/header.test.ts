@@ -19,7 +19,7 @@ function renderHeader(updateState: UpdateState, language: LanguageSetting = "ru"
   return container;
 }
 
-describe("Header update badge", () => {
+describe("Header", () => {
   afterEach(() => {
     if (root) {
       act(() => {
@@ -29,33 +29,23 @@ describe("Header update badge", () => {
     }
   });
 
-  it("does not show the update badge when no update is available", () => {
-    const container = renderHeader(DEFAULT_UPDATE_STATE);
+  it("renders the current version", () => {
+    const container = renderHeader({ ...DEFAULT_UPDATE_STATE, currentVersion: "1.5.0" });
+
+    expect(container.querySelector(".beta-badge")?.textContent).toBe("1.5.0");
+  });
+
+  it("never shows the update badge, even when an update is available", () => {
+    const updateState: UpdateState = {
+      ...DEFAULT_UPDATE_STATE,
+      status: "available",
+      latestVersion: "1.6.0",
+      releaseUrl: "https://github.com/krchvl/ReduxShare/releases/latest",
+    };
+    const container = renderHeader(updateState);
 
     expect(container.querySelector(".update-badge")).toBeNull();
-  });
-
-  it("shows the Russian update badge when GitHub reports a newer version", () => {
-    const updateState: UpdateState = {
-      ...DEFAULT_UPDATE_STATE,
-      status: "available",
-      latestVersion: "0.2.0",
-      releaseUrl: "https://github.com/krchvl/ReduxShare/releases/latest",
-    };
-    const container = renderHeader(updateState, "ru");
-
-    expect(container.querySelector(".update-badge")?.textContent).toBe("Новое обновление");
-  });
-
-  it("shows the English update badge when the UI language is English", () => {
-    const updateState: UpdateState = {
-      ...DEFAULT_UPDATE_STATE,
-      status: "available",
-      latestVersion: "0.2.0",
-      releaseUrl: "https://github.com/krchvl/ReduxShare/releases/latest",
-    };
-    const container = renderHeader(updateState, "en");
-
-    expect(container.querySelector(".update-badge")?.textContent).toBe("New update");
+    expect(container.textContent).not.toContain("Новое обновление");
+    expect(container.textContent).not.toContain("New update");
   });
 });
