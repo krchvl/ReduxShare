@@ -56,28 +56,16 @@ import {
 
 const DEFAULT_AUTO_SELECT_AVG_SECONDS = 4;
 
-const HUMAN_DELAY_SIGMA = 0.55;
+const AUTO_SELECT_JITTER_MS = 2000;
 const AUTO_SELECT_MIN_DELAY_MS = 1000;
 const AUTO_SELECT_MAX_DELAY_MS = 60000;
 
 const AUTO_SELECT_RUSH_TIME_FRACTION = 0.1;
 
-const READING_CHARS_PER_SECOND = 22;
-const READING_SECONDS_PER_OPTION = 0.8;
-const READING_MAX_SECONDS = 12;
-const PAGE_READ_BONUS_SECONDS = 3;
-const INTERACTIVE_MIN_GAP_MS = 5000;
 const HUMANIZED_ANSWER_GAP_MS = 2000;
 const AUTO_SELECT_RETRY_DELAY_MS = 2500;
 const AUTO_SELECT_MAX_RETRIES = 2;
 
-const STEP_PER_ACTION_BEHAVIOURS = new Set([
-  "interactive",
-  "adaptive",
-  "adaptiveno",
-  "immediatefeedback",
-]);
-const PAGE_LEVEL_BEHAVIOURS = new Set(["deferredfeedback", "deferredcbm"]);
 const AUTO_SELECT_PROGRESS_TICK_MS = 100;
 const QUIZ_TIME_LEFT_SELECTORS = [
   "#quiz-time-left",
@@ -102,7 +90,6 @@ const pendingAutoSelectAnswers = new Map<string, PendingAutoSelectAnswer>();
 let autoSelectCancelListenerInstalled = false;
 let autoSelectVisibilityListenerInstalled = false;
 let autoSelectHiddenSince: number | null = null;
-let autoSelectScheduledTotal = 0;
 
 const HUMAN_SCROLL_SETTLE_MIN_MS = 180;
 const HUMAN_SCROLL_SETTLE_MAX_MS = 400;
@@ -191,21 +178,7 @@ function isImmediateAutoSelectMode() {
 }
 
 export interface HumanDelayExtras {
-  readingSeconds?: number;
-  firstInPage?: boolean;
-  interactive?: boolean;
   extraDelayMs?: number;
-}
-
-function randomNormal(random: () => number): number {
-  const uniform1 = Math.max(random(), Number.EPSILON);
-  const uniform2 = random();
-  return Math.sqrt(-2 * Math.log(uniform1)) * Math.cos(2 * Math.PI * uniform2);
-}
-
-function humanDelayMultiplier(random: () => number): number {
-  const mean = (-HUMAN_DELAY_SIGMA * HUMAN_DELAY_SIGMA) / 2;
-  return Math.exp(mean + HUMAN_DELAY_SIGMA * randomNormal(random));
 }
 
 export function computeAutoSelectDelayMs(
@@ -216,17 +189,8 @@ export function computeAutoSelectDelayMs(
 ): number {
   const averageSeconds =
     Number.isFinite(avgSeconds) && avgSeconds > 0 ? avgSeconds : DEFAULT_AUTO_SELECT_AVG_SECONDS;
-  const baseDelayMs = averageSeconds * 1000;
-  let delayMs = baseDelayMs * humanDelayMultiplier(random);
-
-  const readingMs =
-    Math.max(0, extras.readingSeconds ?? 0) * 1000 +
-    (extras.firstInPage ? PAGE_READ_BONUS_SECONDS * 1000 : 0);
-  delayMs += readingMs;
-
-  if (extras.interactive) {
-    delayMs = Math.max(delayMs, INTERACTIVE_MIN_GAP_MS * (0.8 + 0.4 * random()));
-  }
+  const jitterMs = (random() * 2 - 1) * AUTO_SELECT_JITTER_MS;
+  const delayMs = averageSeconds * 1000 + jitterMs;
 
   const extraDelayMs = Math.max(0, extras.extraDelayMs ?? 0);
   const timeLeft =
@@ -248,33 +212,6 @@ export function computeAutoSelectDelayMs(
   const allowedBaseMs = Math.min(cappedBaseMs, limitMs - extraDelayMs);
 
   return Math.round(Math.max(AUTO_SELECT_MIN_DELAY_MS, allowedBaseMs + extraDelayMs));
-}
-
-export function estimateQuestionReadingSeconds(questionNode: Element): number {
-  const questionText =
-    questionNode.querySelector(".qtext")?.textContent ?? questionNode.textContent ?? "";
-  const optionCount = questionNode.querySelectorAll(
-    "input[type=radio], input[type=checkbox], select, input[type=text], textarea",
-  ).length;
-  const seconds =
-    questionText.length / READING_CHARS_PER_SECOND + optionCount * READING_SECONDS_PER_OPTION;
-  return Math.min(READING_MAX_SECONDS, Math.max(0, seconds));
-}
-
-export function getQuestionBehaviour(questionNode: Element): string | null {
-  for (const className of Array.from(questionNode.classList)) {
-    const name = className.toLowerCase();
-
-    if (STEP_PER_ACTION_BEHAVIOURS.has(name) || PAGE_LEVEL_BEHAVIOURS.has(name)) {
-      return name;
-    }
-  }
-
-  return null;
-}
-
-export function isStepPerActionBehaviour(behaviour: string | null): boolean {
-  return behaviour !== null && STEP_PER_ACTION_BEHAVIOURS.has(behaviour);
 }
 
 export function shuffleScheduleOrder<T>(entries: T[], random: () => number = Math.random): T[] {
@@ -602,18 +539,11 @@ export function scheduleAutoSelectAnswer(
   }
 
   const settings = storedState?.settings;
-  const firstInPage = autoSelectScheduledTotal === 0;
-  autoSelectScheduledTotal += 1;
   const delayMs = computeAutoSelectDelayMs(
     settings?.autoSelectAvgSeconds ?? DEFAULT_AUTO_SELECT_AVG_SECONDS,
     Math.random,
     readQuizTimeLeftSeconds(),
-    {
-      readingSeconds: estimateQuestionReadingSeconds(questionNode),
-      firstInPage,
-      interactive: isStepPerActionBehaviour(getQuestionBehaviour(questionNode)),
-      extraDelayMs: Math.max(0, delayOffsetMs),
-    },
+    { extraDelayMs: Math.max(0, delayOffsetMs) },
   );
   const pending: PendingAutoSelectAnswer = {
     questionId,

@@ -209,7 +209,7 @@ describe("humanized auto-select scheduling", () => {
 
     expect(api.countPendingAutoSelectSchedules()).toBe(1);
 
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(3000);
     expect(getCorrectInput()?.checked).toBe(false);
 
     const originalDelay = api.getPendingAutoSelectScheduleDelays()[0]?.delayMs ?? 0;
@@ -296,22 +296,13 @@ describe("humanized auto-select scheduling", () => {
     expect(delays).toHaveLength(1);
     expect(delays[0].questionId).toBe(QUESTION_ID);
 
-    const readingSeconds = api.estimateQuestionReadingSeconds(
-      document.querySelectorAll(".que")[1] as Element,
-    );
-    const withoutStagger = [false, true].map((firstInPage) =>
-      api.computeAutoSelectDelayMs(4, () => 0.5, null, { readingSeconds, firstInPage }),
-    );
-    const withStagger = [false, true].map((firstInPage) =>
-      api.computeAutoSelectDelayMs(4, () => 0.5, null, {
-        readingSeconds,
-        firstInPage,
-        extraDelayMs: 2000,
-      }),
-    );
+    const withoutStagger = api.computeAutoSelectDelayMs(4, () => 0.5, null, {});
+    const withStagger = api.computeAutoSelectDelayMs(4, () => 0.5, null, {
+      extraDelayMs: 2000,
+    });
 
-    expect(withoutStagger).toContain(delays[0].delayMs);
-    expect(withStagger).not.toContain(delays[0].delayMs);
+    expect(withoutStagger).toBe(delays[0].delayMs);
+    expect(withStagger).not.toBe(delays[0].delayMs);
   });
 
   it("skips scroll and focus when the schedule was cancelled", async () => {
@@ -340,12 +331,10 @@ describe("humanized auto-select scheduling", () => {
   it("keeps staggered delays distinct instead of collapsing them at the cap", async () => {
     const api = await getQuizAttemptTestApi();
     const first = api.computeAutoSelectDelayMs(4, () => 0.9999, null, {
-      readingSeconds: 12,
-      extraDelayMs: 50000,
+      extraDelayMs: 60000,
     });
     const second = api.computeAutoSelectDelayMs(4, () => 0.9999, null, {
-      readingSeconds: 12,
-      extraDelayMs: 55000,
+      extraDelayMs: 65000,
     });
 
     expect(first).toBeGreaterThan(60000);

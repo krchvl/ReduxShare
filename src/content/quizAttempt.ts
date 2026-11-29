@@ -101,11 +101,8 @@ import {
   computeAutoSelectDelayMs,
   countPendingAutoSelectSchedules,
   ensureAutoSelectCancelListener,
-  estimateQuestionReadingSeconds,
-  getQuestionBehaviour,
   getHumanizedAnswerGapMs,
   getPendingAutoSelectScheduleDelays,
-  isStepPerActionBehaviour,
   parseQuizTimeLeftSeconds,
   runHumanPrecursors,
   scheduleAutoSelectAnswer,
@@ -324,9 +321,6 @@ declare global {
         setAttemptStatusPanelCollapsed: typeof setAttemptStatusPanelCollapsed;
         syncContentUi: typeof syncContentUi;
         computeAutoSelectDelayMs: typeof computeAutoSelectDelayMs;
-        estimateQuestionReadingSeconds: typeof estimateQuestionReadingSeconds;
-        getQuestionBehaviour: typeof getQuestionBehaviour;
-        isStepPerActionBehaviour: typeof isStepPerActionBehaviour;
         parseQuizTimeLeftSeconds: typeof parseQuizTimeLeftSeconds;
         runHumanPrecursors: typeof runHumanPrecursors;
         shuffleScheduleOrder: typeof shuffleScheduleOrder;
@@ -3143,9 +3137,6 @@ function installQuizAttemptTestApi() {
     updateAnswerMenuFlyoutSide,
     flushQuestionSelections,
     resolveSelectionVerdict,
-    estimateQuestionReadingSeconds,
-    getQuestionBehaviour,
-    isStepPerActionBehaviour,
     runHumanPrecursors,
     shuffleScheduleOrder,
     typeTextHumanLike,
