@@ -8,7 +8,6 @@
 
 :root {
   --popup-width: 640px;
-  --popup-height: 700px;
   --background-main: #222322;
   --background-panel: #242525;
   --background-panel-soft: #292a2a;
@@ -223,12 +222,15 @@ body,
 #root {
   width: var(--popup-width);
   height: 100%;
-  min-height: var(--popup-height);
+  min-height: 100vh;
   margin: 0;
-  overflow-x: hidden;
 }
 
 html,
+body {
+  overflow-x: hidden;
+}
+
 body {
   overflow-y: auto;
   scrollbar-width: thin;
@@ -279,7 +281,7 @@ button:focus-visible {
   flex-direction: column;
   width: var(--popup-width);
   height: auto;
-  min-height: var(--popup-height);
+  min-height: 100vh;
   overflow-x: hidden;
   background:
     linear-gradient(120deg, rgba(255, 255, 255, 0.035), transparent 34%),
@@ -845,14 +847,7 @@ button:focus-visible {
 }
 
 .popup-shell:has(.main-content[data-view="menu"]) {
-  min-height: 100vh;
   justify-content: safe center;
-}
-
-html:has(.main-content[data-view="menu"]),
-body:has(.main-content[data-view="menu"]),
-body:has(.main-content[data-view="menu"]) #root {
-  min-height: 100vh;
 }
 
 .main-content[data-view="menu"] {
