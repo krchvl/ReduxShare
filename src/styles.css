@@ -8,6 +8,7 @@
 
 :root {
   --popup-width: 640px;
+  --popup-height: 600px;
   --background-main: #222322;
   --background-panel: #242525;
   --background-panel-soft: #292a2a;
@@ -221,32 +222,24 @@ html,
 body,
 #root {
   width: var(--popup-width);
-  height: 100%;
-  min-height: 100vh;
+  height: var(--popup-height);
   margin: 0;
 }
 
 html,
 body {
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
-body {
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
-  -ms-overflow-style: none;
-}
-
-body::-webkit-scrollbar {
+.main-content::-webkit-scrollbar {
   width: 8px;
 }
 
-body::-webkit-scrollbar-track {
+.main-content::-webkit-scrollbar-track {
   background: transparent;
 }
 
-body::-webkit-scrollbar-thumb {
+.main-content::-webkit-scrollbar-thumb {
   border-radius: 999px;
   background: var(--border-strong);
 }
@@ -280,9 +273,8 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   width: var(--popup-width);
-  height: auto;
-  min-height: 100vh;
-  overflow-x: hidden;
+  height: 100%;
+  overflow: hidden;
   background:
     linear-gradient(120deg, rgba(255, 255, 255, 0.035), transparent 34%),
     linear-gradient(240deg, rgba(255, 255, 255, 0.025), transparent 38%),
@@ -831,11 +823,21 @@ button:focus-visible {
 
 .main-content {
   display: flex;
-  flex: none;
+  flex: 1 1 auto;
+  min-height: 0;
   flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
   margin-top: 16px;
   margin-inline: 30px;
   margin-bottom: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  -ms-overflow-style: none;
+}
+
+.main-content[data-view="menu"] {
+  justify-content: safe center;
 }
 
 .main-content[data-view="panel"] {
@@ -844,10 +846,6 @@ button:focus-visible {
   align-items: start;
   margin-inline: 20px 14px;
   gap: 14px;
-}
-
-.popup-shell:has(.main-content[data-view="menu"]) {
-  justify-content: safe center;
 }
 
 .main-content[data-view="menu"] {
@@ -2981,7 +2979,8 @@ button:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 40px 20px;
   text-align: center;
   color: var(--white);
