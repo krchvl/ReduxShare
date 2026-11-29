@@ -161,7 +161,6 @@
   "updates.action.check": "Проверить обновления",
   "updates.action.checking": "Проверяю…",
   "updates.action.openRelease": "Скачать обновление",
-  "updates.badge.new": "Новое обновление",
   "updates.toast.uptodate": "Версия {version} актуальна",
   "updates.toast.body": "Вышла версия {version}",
   "updates.toast.open": "Скачать",
