@@ -1054,6 +1054,7 @@ export function MainScreen({
   function openSection(tab: SettingsTab) {
     setActiveTab(tab);
     setMenuOpen(false);
+    onMenuOpenChange?.(false);
   }
 
   function renderActivePanel() {
@@ -1897,7 +1898,10 @@ export function MainScreen({
             className="settings-tabs__home"
             aria-label={t("main.menu.home")}
             title={t("main.menu.home")}
-            onClick={() => setMenuOpen(true)}
+            onClick={() => {
+              setMenuOpen(true);
+              onMenuOpenChange?.(true);
+            }}
           >
             <HomeIcon />
           </button>

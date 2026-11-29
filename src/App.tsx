@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { LoginScreen, RegisterScreen } from "./components/AuthScreens";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Shell } from "./components/Shell";
@@ -111,7 +111,7 @@ export function App() {
     document.documentElement.dataset.theme = themeKind;
   }, [themeKind]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!themeSplashTriggerRef.current(settings.themeId, hydrated)) {
       return undefined;
     }
@@ -122,7 +122,7 @@ export function App() {
     return () => window.clearTimeout(timeoutId);
   }, [settings.themeId, hydrated]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!sectionSplashTriggerRef.current(menuOpen, hydrated)) {
       return undefined;
     }
