@@ -11,7 +11,7 @@ import { setActivePocketBaseUrl } from "./lib/pocketbase";
 import { loadStoredState, patchStoredState, type StoredStatePatch } from "./lib/storage";
 import { getActiveTabHostname } from "./lib/tabs";
 import { getThemeKind } from "./shared/themePalettes";
-import { createThemeSplashTrigger } from "./shared/themeSplash";
+import { createValueSplashTrigger, createThemeSplashTrigger } from "./shared/themeSplash";
 import { normalizeUpdateState, requestUpdateCheck } from "./lib/updates";
 import { requestTouchUserProfile } from "./lib/userProfiles";
 import {
@@ -97,6 +97,7 @@ export function App() {
   const [isCheckingUpdates, setIsCheckingUpdates] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [isThemeSplashVisible, setIsThemeSplashVisible] = useState(false);
+  const [isSectionSplashVisible, setIsSectionSplashVisible] = useState(false);
   const [isLoginLoading, setIsLoginLoading] = useState(false);
   const [isRegisterLoading, setIsRegisterLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -104,6 +105,7 @@ export function App() {
   const t = useMemo(() => getTranslator(settings.language), [settings.language]);
   const themeKind = getThemeKind(settings);
   const themeSplashTriggerRef = useRef(createThemeSplashTrigger());
+  const sectionSplashTriggerRef = useRef(createValueSplashTrigger<boolean>());
 
   useEffect(() => {
     document.documentElement.dataset.theme = themeKind;
@@ -119,6 +121,17 @@ export function App() {
 
     return () => window.clearTimeout(timeoutId);
   }, [settings.themeId, hydrated]);
+
+  useEffect(() => {
+    if (!sectionSplashTriggerRef.current(menuOpen, hydrated)) {
+      return undefined;
+    }
+
+    setIsSectionSplashVisible(true);
+    const timeoutId = window.setTimeout(() => setIsSectionSplashVisible(false), 620);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [menuOpen, hydrated]);
 
   useEffect(() => {
     let cancelled = false;
@@ -439,7 +452,12 @@ export function App() {
               />
             </Suspense>
           )}
-          {isThemeSplashVisible && <Splash variant="overlay" label={t("splash.theme")} />}
+          {(isThemeSplashVisible || isSectionSplashVisible) && (
+            <Splash
+              variant="overlay"
+              label={isSectionSplashVisible ? t("splash.section") : t("splash.theme")}
+            />
+          )}
         </Shell>
       </ErrorBoundary>
     </I18nProvider>

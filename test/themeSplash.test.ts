@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createThemeSplashTrigger } from "../src/shared/themeSplash";
+import { createThemeSplashTrigger, createValueSplashTrigger } from "../src/shared/themeSplash";
 
 describe("theme splash trigger", () => {
   it("does not fire before hydration and keeps the baseline unset", () => {
@@ -40,5 +40,37 @@ describe("theme splash trigger", () => {
     expect(trigger("ocean", false)).toBe(false);
     expect(trigger("ocean", true)).toBe(false);
     expect(trigger("daylight", true)).toBe(true);
+  });
+});
+
+describe("section splash trigger", () => {
+  it("does not fire on the first hydrated value in either direction", () => {
+    const trigger = createValueSplashTrigger<boolean>();
+
+    expect(trigger(true, true)).toBe(false);
+    expect(trigger(true, true)).toBe(false);
+
+    const openingTrigger = createValueSplashTrigger<boolean>();
+
+    expect(openingTrigger(false, true)).toBe(false);
+    expect(openingTrigger(false, true)).toBe(false);
+  });
+
+  it("fires on both transitions: home to a section and back", () => {
+    const trigger = createValueSplashTrigger<boolean>();
+
+    expect(trigger(true, true)).toBe(false);
+    expect(trigger(false, true)).toBe(true);
+    expect(trigger(false, true)).toBe(false);
+    expect(trigger(true, true)).toBe(true);
+  });
+
+  it("ignores pre-hydration menu state as the baseline", () => {
+    const trigger = createValueSplashTrigger<boolean>();
+
+    expect(trigger(true, false)).toBe(false);
+    expect(trigger(false, false)).toBe(false);
+    expect(trigger(false, true)).toBe(false);
+    expect(trigger(true, true)).toBe(true);
   });
 });

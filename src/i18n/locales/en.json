@@ -1,6 +1,7 @@
 {
   "splash.loading": "Loading ReduxShare…",
   "splash.theme": "Applying the theme…",
+  "splash.section": "Loading the section…",
   "language.auto": "Auto",
   "language.ru": "Русский",
   "language.en": "English",

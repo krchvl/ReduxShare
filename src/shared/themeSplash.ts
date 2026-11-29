@@ -1,18 +1,24 @@
-export interface ThemeSplashTrigger {
-  (themeId: string, hydrated: boolean): boolean;
+export interface ValueSplashTrigger<T> {
+  (value: T, hydrated: boolean): boolean;
 }
 
-export function createThemeSplashTrigger(): ThemeSplashTrigger {
-  let baselineThemeId: string | null = null;
+export function createValueSplashTrigger<T>(): ValueSplashTrigger<T> {
+  let baseline: T | null = null;
 
-  return (themeId, hydrated) => {
+  return (value, hydrated) => {
     if (!hydrated) {
       return false;
     }
 
-    const previousThemeId = baselineThemeId;
-    baselineThemeId = themeId;
+    const previousValue = baseline;
+    baseline = value;
 
-    return previousThemeId !== null && previousThemeId !== themeId;
+    return previousValue !== null && previousValue !== value;
   };
+}
+
+export type ThemeSplashTrigger = ValueSplashTrigger<string>;
+
+export function createThemeSplashTrigger(): ThemeSplashTrigger {
+  return createValueSplashTrigger<string>();
 }

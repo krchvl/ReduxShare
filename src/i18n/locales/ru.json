@@ -1,6 +1,7 @@
 {
   "splash.loading": "Загружаем ReduxShare…",
   "splash.theme": "Применяем тему…",
+  "splash.section": "Загружаем раздел…",
   "language.auto": "Автоматически",
   "language.ru": "Русский",
   "language.en": "Американский",
