@@ -1210,8 +1210,8 @@ describe("human-like auto-select scheduling", () => {
     const delays = Array.from({ length: 200 }, () => api.computeAutoSelectDelayMs(4, random, null));
 
     for (const delay of delays) {
-      expect(delay).toBeGreaterThanOrEqual(1000);
-      expect(delay).toBeLessThanOrEqual(60000);
+      expect(delay).toBeGreaterThanOrEqual(2000);
+      expect(delay).toBeLessThanOrEqual(6000);
     }
 
     const mean = delays.reduce((sum, delay) => sum + delay, 0) / delays.length;
@@ -1219,80 +1219,30 @@ describe("human-like auto-select scheduling", () => {
     expect(mean).toBeLessThan(5000);
   });
 
-  it("draws delays from a heavy-tailed distribution around the average", async () => {
+  it("draws delays from the full tempo ± 2 s range", async () => {
     const api = await getQuizAttemptTestApi();
     const random = deterministicRandom();
     const delays = Array.from({ length: 300 }, () => api.computeAutoSelectDelayMs(4, random, null));
 
     for (const delay of delays) {
-      expect(delay).toBeGreaterThanOrEqual(1000);
-      expect(delay).toBeLessThanOrEqual(60000);
+      expect(delay).toBeGreaterThanOrEqual(2000);
+      expect(delay).toBeLessThanOrEqual(6000);
     }
 
     const sorted = [...delays].sort((a, b) => a - b);
-    const mean = delays.reduce((sum, delay) => sum + delay, 0) / delays.length;
-    const median = sorted[Math.floor(sorted.length / 2)];
-    expect(mean).toBeGreaterThan(3000);
-    expect(mean).toBeLessThan(5000);
-    expect(median).toBeLessThan(mean);
-    expect(sorted[sorted.length - 1]).toBeGreaterThan(8000);
+    expect(sorted[0]).toBeLessThanOrEqual(2500);
+    expect(sorted[sorted.length - 1]).toBeGreaterThanOrEqual(5500);
   });
 
-  it("adds reading time, first-question bonus and interactive floor", async () => {
+  it("never adds reading time, first-question bonus or an interactive floor", async () => {
     const api = await getQuizAttemptTestApi();
-    const steady = () => 0.5;
-    const base = api.computeAutoSelectDelayMs(4, steady, null, {});
 
-    const withReading = api.computeAutoSelectDelayMs(4, steady, null, { readingSeconds: 10 });
-    expect(withReading - base).toBeGreaterThanOrEqual(9999);
-    expect(withReading - base).toBeLessThanOrEqual(10001);
-
-    const withFirstBonus = api.computeAutoSelectDelayMs(4, steady, null, { firstInPage: true });
-    expect(withFirstBonus - base).toBeGreaterThanOrEqual(2999);
-    expect(withFirstBonus - base).toBeLessThanOrEqual(3001);
-
-    const interactive = api.computeAutoSelectDelayMs(4, steady, null, { interactive: true });
-    expect(interactive).toBeGreaterThanOrEqual(4000);
-    expect(interactive).toBeGreaterThan(base);
-  });
-
-  it("estimates reading time from question text and options", async () => {
-    const api = await getQuizAttemptTestApi();
-    const node = document.createElement("div");
-    node.className = "que multichoice deferredfeedback";
-    node.innerHTML = `<div class="qtext">${"x".repeat(160)}</div>
-      <input type="radio" name="a" /><input type="radio" name="a" />
-      <input type="radio" name="a" /><input type="radio" name="a" />`;
-
-    const seconds = api.estimateQuestionReadingSeconds(node);
-    expect(seconds).toBeGreaterThanOrEqual(160 / 22 + 4 * 0.8 - 0.001);
-    expect(seconds).toBeLessThanOrEqual(12);
-
-    const huge = document.createElement("div");
-    huge.textContent = "x".repeat(100000);
-    expect(api.estimateQuestionReadingSeconds(huge)).toBe(12);
-
-    const empty = document.createElement("div");
-    expect(api.estimateQuestionReadingSeconds(empty)).toBe(0);
-  });
-
-  it("detects step-per-action behaviours from the question class", async () => {
-    const api = await getQuizAttemptTestApi();
-    const interactive = document.createElement("div");
-    interactive.className = "que multichoice interactive";
-    const deferred = document.createElement("div");
-    deferred.className = "que numerical deferredfeedback";
-    const unknown = document.createElement("div");
-    unknown.className = "que foo bar";
-
-    expect(api.getQuestionBehaviour(interactive)).toBe("interactive");
-    expect(api.getQuestionBehaviour(deferred)).toBe("deferredfeedback");
-    expect(api.getQuestionBehaviour(unknown)).toBeNull();
-    expect(api.isStepPerActionBehaviour("interactive")).toBe(true);
-    expect(api.isStepPerActionBehaviour("adaptive")).toBe(true);
-    expect(api.isStepPerActionBehaviour("immediatefeedback")).toBe(true);
-    expect(api.isStepPerActionBehaviour("deferredfeedback")).toBe(false);
-    expect(api.isStepPerActionBehaviour(null)).toBe(false);
+    expect(api.computeAutoSelectDelayMs(4, () => 0.9999, null)).toBe(6000);
+    expect(api.computeAutoSelectDelayMs(4, () => 0, null)).toBe(2000);
+    expect(api.computeAutoSelectDelayMs(4, () => 0.5, null)).toBe(4000);
+    expect(api.computeAutoSelectDelayMs(12, () => 0.9999, null)).toBe(14000);
+    expect(api.computeAutoSelectDelayMs(1.5, () => 0.9999, null)).toBe(3500);
+    expect(api.computeAutoSelectDelayMs(1.5, () => 0, null)).toBe(1000);
   });
 
   it("shuffles schedule order deterministically without mutating input", async () => {

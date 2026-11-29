@@ -19,15 +19,9 @@ type QuizAttemptTestApi = {
     random?: () => number,
     timeLeftSeconds?: number | null,
     extras?: {
-      readingSeconds?: number;
-      firstInPage?: boolean;
-      interactive?: boolean;
       extraDelayMs?: number;
     },
   ) => number;
-  estimateQuestionReadingSeconds: (questionNode: Element) => number;
-  getQuestionBehaviour: (questionNode: Element) => string | null;
-  isStepPerActionBehaviour: (behaviour: string | null) => boolean;
   runHumanPrecursors: (
     target: Element,
     random?: () => number,
