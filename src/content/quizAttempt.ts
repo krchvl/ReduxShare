@@ -2,8 +2,6 @@ import {
   ANSWER_MENU_PORTAL_ATTR,
   ANSWER_WIDGET_ATTR,
   CHOICE_QUESTION_TYPES,
-  DEFAULT_HOTKEY,
-  DEFAULT_HOTKEY_CODE,
   ESSAY_QUESTION_TYPES,
   MAX_METADATA_WAIT_MS,
   METADATA_POLL_MS,
@@ -37,8 +35,7 @@ import {
 import {
   hotkeyMatchesEvent,
   isEditableHotkeyTarget,
-  normalizeHotkeyCode,
-  normalizeHotkeyValue,
+  normalizeHotkeyBinding,
 } from "./quizAttempt/hotkeys";
 import {
   attachAnswerHovercards,
@@ -287,8 +284,7 @@ installConsoleFilter();
 let storageWatcherInstalled = false;
 
 let pendingPipelineRun = true;
-let answerWidgetHotkey = DEFAULT_HOTKEY;
-let answerWidgetHotkeyCode = DEFAULT_HOTKEY_CODE;
+let answerWidgetHotkey = normalizeHotkeyBinding(undefined);
 let answerWidgetHotkeyEnabled = true;
 let answerWidgetHotkeyListenerInstalled = false;
 const ATTEMPT_STATUS_PANEL_ID = "reduxshare-attempt-status-panel";
@@ -468,7 +464,7 @@ function handleAnswerWidgetHotkey(event: KeyboardEvent) {
     !answerWidgetHotkeyEnabled ||
     event.defaultPrevented ||
     isEditableHotkeyTarget(event) ||
-    !hotkeyMatchesEvent(answerWidgetHotkey, answerWidgetHotkeyCode, event)
+    !hotkeyMatchesEvent(answerWidgetHotkey, event)
   ) {
     return;
   }
@@ -479,9 +475,7 @@ function handleAnswerWidgetHotkey(event: KeyboardEvent) {
 }
 
 export function syncAnswerWidgetHotkey(storedState: StoredStateLike | undefined) {
-  const settings = storedState?.settings;
-  answerWidgetHotkey = normalizeHotkeyValue(settings?.hotkey);
-  answerWidgetHotkeyCode = normalizeHotkeyCode(settings?.hotkeyCode, settings?.hotkey);
+  answerWidgetHotkey = normalizeHotkeyBinding(storedState?.settings);
   answerWidgetHotkeyEnabled = canUseQuizFeatures(storedState);
 
   if (answerWidgetHotkeyListenerInstalled) {
@@ -2565,6 +2559,7 @@ const PIPELINE_RELEVANT_SETTING_KEYS = [
   "humanPrecursors",
   "hotkey",
   "hotkeyCode",
+  "hotkeyModifiers",
   "themeId",
   "customTheme",
   "pageOverlayOpacity",

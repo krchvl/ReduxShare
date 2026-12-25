@@ -64,7 +64,7 @@
   "settings.language.line1": "Extension interface language",
   "settings.language.line2": "Auto follows the browser language",
   "settings.hotkey.title": "Hotkey",
-  "settings.hotkey.binding.line1": "Press a key",
+  "settings.hotkey.binding.line1": "Press a key or a combination",
   "settings.hotkey.binding.line2": "Esc cancels",
   "settings.hotkey.line1": "Shows or hides the logo near questions",
   "settings.hotkey.line2": "The button on the right changes the binding",

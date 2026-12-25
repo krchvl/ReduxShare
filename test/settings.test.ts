@@ -130,6 +130,19 @@ describe("opacity settings", () => {
     expect(defaults.humanPrecursors).toBe(true);
   });
 
+  it("defaults hotkey modifiers to none and canonicalizes stored values", () => {
+    expect(DEFAULT_SETTINGS.hotkeyModifiers).toBe("");
+    expect(normalizeSettings({}).hotkeyModifiers).toBe("");
+    expect(normalizeSettings({ hotkeyModifiers: "shift + ctrl" }).hotkeyModifiers).toBe(
+      "ctrl+shift",
+    );
+    expect(normalizeSettings({ hotkeyModifiers: "bogus" }).hotkeyModifiers).toBe("");
+    expect(
+      normalizeSettings({ hotkeyModifiers: ["ctrl"] } as unknown as Partial<Settings>)
+        .hotkeyModifiers,
+    ).toBe("");
+  });
+
   it("keeps humanization locale keys in sync between languages", async () => {
     const en = (await import("../src/i18n/locales/en.json")).default as Record<string, string>;
     const ru = (await import("../src/i18n/locales/ru.json")).default as Record<string, string>;

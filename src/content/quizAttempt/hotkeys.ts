@@ -1,4 +1,9 @@
 import { DEFAULT_HOTKEY, DEFAULT_HOTKEY_CODE } from "../../model";
+import {
+  formatHotkeyLabel,
+  getEventHotkeyModifiers,
+  normalizeHotkeyModifiers,
+} from "../../shared/hotkeyModifiers";
 
 const NON_BINDABLE_HOTKEYS = new Set([
   "Alt",
@@ -128,10 +133,28 @@ export function normalizeHotkeyCode(value: unknown, hotkey: unknown = DEFAULT_HO
   return inferCodeFromHotkey(normalizeHotkeyValue(hotkey)) ?? DEFAULT_HOTKEY_CODE;
 }
 
+export interface StoredHotkeyBinding {
+  key: string;
+  code: string;
+  modifiers: string;
+}
+
+export function normalizeHotkeyBinding(
+  settings: { hotkey?: unknown; hotkeyCode?: unknown; hotkeyModifiers?: unknown } | undefined,
+): StoredHotkeyBinding {
+  return {
+    key: normalizeHotkeyValue(settings?.hotkey),
+    code: normalizeHotkeyCode(settings?.hotkeyCode, settings?.hotkey),
+    modifiers: normalizeHotkeyModifiers(settings?.hotkeyModifiers),
+  };
+}
+
+export function formatStoredHotkeyLabel(binding: StoredHotkeyBinding): string {
+  return formatHotkeyLabel(binding.key, binding.modifiers);
+}
+
 function formatHotkeyBindingFromKeyboardEvent(event: KeyboardEvent) {
-  if (event.ctrlKey || event.metaKey || event.altKey) {
-    return null;
-  }
+  const modifiers = getEventHotkeyModifiers(event);
 
   if (event.code && !NON_BINDABLE_HOTKEY_CODES.has(event.code)) {
     const codeLabel = getLabelFromCode(event.code);
@@ -140,6 +163,7 @@ function formatHotkeyBindingFromKeyboardEvent(event: KeyboardEvent) {
       return {
         label: codeLabel,
         code: event.code,
+        modifiers,
       };
     }
   }
@@ -157,16 +181,19 @@ function formatHotkeyBindingFromKeyboardEvent(event: KeyboardEvent) {
   return {
     label: hotkey,
     code: (inferCodeFromHotkey(hotkey) ?? event.code) || hotkey,
+    modifiers,
   };
 }
 
-export function hotkeyMatchesEvent(hotkey: string, hotkeyCode: string, event: KeyboardEvent) {
-  if (event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
+export function hotkeyMatchesEvent(binding: StoredHotkeyBinding, event: KeyboardEvent) {
+  if (event.repeat || event.isComposing) {
     return false;
   }
 
+  const pressed = formatHotkeyBindingFromKeyboardEvent(event);
+
   return (
-    formatHotkeyBindingFromKeyboardEvent(event)?.code === normalizeHotkeyCode(hotkeyCode, hotkey)
+    pressed !== null && pressed.code === binding.code && pressed.modifiers === binding.modifiers
   );
 }
 

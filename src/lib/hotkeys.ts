@@ -1,3 +1,5 @@
+import { getEventHotkeyModifiers } from "../shared/hotkeyModifiers";
+
 export const DEFAULT_HOTKEY = "R";
 export const DEFAULT_HOTKEY_CODE = "KeyR";
 
@@ -47,6 +49,7 @@ const CODE_LABELS: Record<string, string> = {
 export interface HotkeyBinding {
   label: string;
   code: string;
+  modifiers: string;
 }
 
 function normalizeNamedHotkey(value: string) {
@@ -148,9 +151,7 @@ export function normalizeHotkeyCode(value: unknown, hotkey: unknown = DEFAULT_HO
 }
 
 export function formatHotkeyBindingFromKeyboardEvent(event: KeyboardEvent): HotkeyBinding | null {
-  if (event.ctrlKey || event.metaKey || event.altKey) {
-    return null;
-  }
+  const modifiers = getEventHotkeyModifiers(event);
 
   if (event.code && !NON_BINDABLE_CODES.has(event.code)) {
     const codeLabel = getLabelFromCode(event.code);
@@ -159,6 +160,7 @@ export function formatHotkeyBindingFromKeyboardEvent(event: KeyboardEvent): Hotk
       return {
         label: codeLabel,
         code: event.code,
+        modifiers,
       };
     }
   }
@@ -176,5 +178,6 @@ export function formatHotkeyBindingFromKeyboardEvent(event: KeyboardEvent): Hotk
   return {
     label: hotkey,
     code: (inferCodeFromHotkey(hotkey) ?? event.code) || hotkey,
+    modifiers,
   };
 }
