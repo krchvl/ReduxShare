@@ -6,6 +6,7 @@ import {
 } from "../../dom/questionDom";
 import { getPreferredSuggestionLabels } from "../../data/answerData";
 import { isDragMarkerQuestionType } from "../../dom/questionTypes";
+import { convertLatexTokensToSymbols } from "../../shared/latexSymbols";
 import { getAnswerSlotByIndex } from "./answerControls";
 
 export function getDdmarkerChoiceIndex(element: Element) {
@@ -166,7 +167,9 @@ export function createDdmarkerVisualMarker(questionNode: Element, choiceIndex: n
   if (!marker.querySelector(".markertext")) {
     const markerText = document.createElement("span");
     markerText.className = "markertext";
-    markerText.textContent = getDdmarkerChoiceLabel(questionNode, choiceIndex);
+    markerText.textContent = convertLatexTokensToSymbols(
+      getDdmarkerChoiceLabel(questionNode, choiceIndex),
+    );
     marker.append(markerText);
   }
 

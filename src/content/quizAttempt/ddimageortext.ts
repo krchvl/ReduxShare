@@ -1,6 +1,7 @@
 import { ANSWER_WIDGET_ATTR, type AnswerData } from "../../model";
 import { getPreferredSuggestionLabels } from "../../data/answerData";
 import { getClassNumber, getMoodleAnswerLabelText, labelsMatch } from "../../dom/questionDom";
+import { convertLatexTokensToSymbols } from "../../shared/latexSymbols";
 import { isDragImageOrTextQuestionType } from "../../dom/questionTypes";
 import { getAnswerSlotByIndex, isHTMLElement } from "./answerControls";
 
@@ -258,7 +259,7 @@ export function setDdimageOrTextDropVisibleChoice(
     placedChoice.alt = choice.element.alt;
     placedChoice.title = choice.element.title;
   } else {
-    placedChoice.textContent = choice.label;
+    placedChoice.textContent = convertLatexTokensToSymbols(choice.label);
   }
 }
 

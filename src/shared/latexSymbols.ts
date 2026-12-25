@@ -3,22 +3,48 @@ const LATEX_SYMBOLS: Record<string, string> = {
   lt: "<",
   ge: "≥",
   geq: "≥",
+  geqq: "≧",
+  geqslant: "≥",
+  ngeq: "≱",
+  gneq: "≩",
+  gg: "≫",
   le: "≤",
   leq: "≤",
+  leqq: "≦",
+  leqslant: "≤",
+  nleq: "≰",
+  lneq: "≨",
+  ll: "≪",
+  nless: "≮",
+  ngtr: "≯",
   ne: "≠",
   neq: "≠",
   equiv: "≡",
   approx: "≈",
   sim: "∼",
+  simeq: "≃",
   cong: "≅",
+  doteq: "≐",
+  triangleq: "≜",
   propto: "∝",
   asymp: "≍",
+  prec: "≺",
+  succ: "≻",
+  mid: "∣",
+  nmid: "∤",
+  parallel: "∥",
+  perp: "⊥",
+  vdash: "⊢",
+  dashv: "⊣",
+  models: "⊨",
   subset: "⊂",
   supset: "⊃",
   subseteq: "⊆",
   supseteq: "⊇",
   sqsubset: "⊏",
   sqsupset: "⊐",
+  sqsubseteq: "⊑",
+  sqsupseteq: "⊒",
   in: "∈",
   notin: "∉",
   ni: "∋",
@@ -36,6 +62,26 @@ const LATEX_SYMBOLS: Record<string, string> = {
   ominus: "⊖",
   otimes: "⊗",
   odot: "⊙",
+  oslash: "⊘",
+  boxplus: "⊞",
+  boxminus: "⊟",
+  boxtimes: "⊠",
+  ltimes: "⋉",
+  rtimes: "⋊",
+  sqcap: "⊓",
+  sqcup: "⊔",
+  uplus: "⊎",
+  setminus: "∖",
+  smallsetminus: "∖",
+  diamond: "◇",
+  triangleleft: "◁",
+  triangleright: "▷",
+  bigtriangleup: "△",
+  bigtriangledown: "▽",
+  dagger: "†",
+  ddagger: "‡",
+  top: "⊤",
+  bot: "⊥",
   to: "→",
   rightarrow: "→",
   leftarrow: "←",
@@ -43,12 +89,27 @@ const LATEX_SYMBOLS: Record<string, string> = {
   leftrightarrow: "↔",
   uparrow: "↑",
   downarrow: "↓",
+  nearrow: "↗",
+  searrow: "↘",
+  swarrow: "↙",
+  nwarrow: "↖",
+  nrightarrow: "↛",
+  hookrightarrow: "↪",
+  hookleftarrow: "↩",
+  rightleftharpoons: "⇌",
   Rightarrow: "⇒",
   Leftarrow: "⇐",
   Leftrightarrow: "⇔",
   implies: "⇒",
   iff: "⇔",
+  longrightarrow: "⟶",
+  longleftarrow: "⟵",
+  longleftrightarrow: "⟷",
+  Longrightarrow: "⟹",
+  Longleftarrow: "⟸",
+  Longleftrightarrow: "⟺",
   mapsto: "↦",
+  longmapsto: "⟼",
   land: "∧",
   wedge: "∧",
   lor: "∨",
@@ -72,6 +133,10 @@ const LATEX_SYMBOLS: Record<string, string> = {
   square: "□",
   ldots: "…",
   dots: "…",
+  dotsb: "⋯",
+  dotsc: "⋯",
+  dotsi: "⋮",
+  dotso: "…",
   cdots: "⋯",
   vdots: "⋮",
   ddots: "⋱",
@@ -127,6 +192,12 @@ const LATEX_SYMBOLS: Record<string, string> = {
   Phi: "Φ",
   Psi: "Ψ",
   Omega: "Ω",
+  ell: "ℓ",
+  hbar: "ℏ",
+  Re: "ℜ",
+  Im: "ℑ",
+  wp: "℘",
+  aleph: "ℵ",
 };
 
 const BLACKBOARD_SYMBOLS: Record<string, string> = {
@@ -193,9 +264,24 @@ const TEXT_COMMANDS = new Set([
   "mbox",
   "textbf",
   "textit",
-  "mathsf",
-  "mathtt",
+  "textsf",
+  "texttt",
+  "textnormal",
+  "textup",
+  "textmd",
+  "textsl",
+  "textsc",
+  "emph",
+  "mathbf",
+  "boldsymbol",
+  "mathit",
+  "mathcal",
+  "mathscr",
+  "mathfrak",
+  "mathnormal",
 ]);
+
+const FRACTION_COMMANDS = new Set(["frac", "dfrac", "tfrac", "cfrac"]);
 
 const ESCAPED_CHARACTERS: Record<string, string> = {
   "%": "%",
@@ -209,6 +295,7 @@ const ESCAPED_CHARACTERS: Record<string, string> = {
   ")": "",
   "[": "",
   "]": "",
+  " ": " ",
   ",": " ",
   ";": " ",
   ":": " ",
@@ -312,7 +399,7 @@ function convertLatexString(value: string): string {
     const commandMatch = /^\\([a-zA-Z]+)/.exec(rest);
 
     if (!commandMatch) {
-      const escapedMatch = /^\\([^\s])/.exec(rest);
+      const escapedMatch = /^\\([^\s]| )/.exec(rest);
 
       if (escapedMatch) {
         result += Object.hasOwn(ESCAPED_CHARACTERS, escapedMatch[1])
@@ -330,7 +417,7 @@ function convertLatexString(value: string): string {
     const name = commandMatch[1];
     const cursor = index + commandMatch[0].length;
 
-    if (name === "frac") {
+    if (FRACTION_COMMANDS.has(name)) {
       const numerator = readBalancedGroup(value, cursor);
       const denominator = numerator ? readBalancedGroup(value, numerator.end) : null;
 
@@ -395,12 +482,24 @@ function convertLatexString(value: string): string {
   return result;
 }
 
-export function convertLatexTokensToSymbols(value: string): string {
-  if (!value.includes("\\") && !value.includes("^")) {
+function stripDisplayMathDelimiters(value: string) {
+  const delimiterCount = value.split("$$").length - 1;
+
+  if (delimiterCount < 2 || delimiterCount % 2 !== 0) {
     return value;
   }
 
-  return convertLatexString(value);
+  return value.split("$$").join("");
+}
+
+export function convertLatexTokensToSymbols(value: string): string {
+  const source = stripDisplayMathDelimiters(value);
+
+  if (!source.includes("\\") && !source.includes("^")) {
+    return source;
+  }
+
+  return convertLatexString(source);
 }
 
 export function flattenSuperscripts(value: string): string {

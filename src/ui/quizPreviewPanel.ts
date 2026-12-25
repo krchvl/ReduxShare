@@ -5,6 +5,7 @@ import { EXTERNAL_TYPE_PROBE_ORDER } from "../lib/externalProvider";
 import { QUIZ_ID_SCAN_DEFAULT_FROM, QUIZ_ID_SCAN_DEFAULT_TO } from "../lib/quizIdScan";
 import { applyContentThemeToHost } from "../logic/theme";
 import { getQuestionTypeLabel } from "../shared/questionTypes";
+import { convertLatexTokensToSymbols } from "../shared/latexSymbols";
 import { getCheckIconMarkup, getQuestionTypeScanIconMarkup, getSourceTabIconMarkup } from "./icons";
 import type { AnswerData, QuizPreviewQuestion, StoredStateLike } from "../model";
 
@@ -1220,7 +1221,7 @@ function getAnswerRows(answerData: AnswerData): PreviewAnswerRow[] {
 
     for (const submission of slotSubmissions) {
       rows.push({
-        label: submission.label,
+        label: convertLatexTokensToSymbols(submission.label),
         exact: exactLabels.has(submission.label),
         meta: getMetaText(submission.contributor, submission.count, submission.updatedAt),
       });
@@ -1232,7 +1233,7 @@ function getAnswerRows(answerData: AnswerData): PreviewAnswerRow[] {
       }
 
       rows.push({
-        label: suggestion.label,
+        label: convertLatexTokensToSymbols(suggestion.label),
         exact: suggestion.correctness === 2,
         meta: getMetaText(suggestion.contributor, null, suggestion.updatedAt),
       });
@@ -1247,7 +1248,7 @@ function getAnswerRows(answerData: AnswerData): PreviewAnswerRow[] {
 
     for (const submission of answerData.submissions) {
       rows.push({
-        label: submission.label,
+        label: convertLatexTokensToSymbols(submission.label),
         exact: exactLabels.has(submission.label),
         meta: getMetaText(submission.contributor, submission.count, submission.updatedAt),
       });
@@ -1259,7 +1260,7 @@ function getAnswerRows(answerData: AnswerData): PreviewAnswerRow[] {
       }
 
       rows.push({
-        label: suggestion.label,
+        label: convertLatexTokensToSymbols(suggestion.label),
         exact: suggestion.correctness === 2,
         meta: getMetaText(suggestion.contributor, null, suggestion.updatedAt),
       });

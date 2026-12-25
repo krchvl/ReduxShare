@@ -3,6 +3,7 @@ import { getPreferredSuggestionLabels } from "../../data/answerData";
 import { isDragTextQuestionType } from "../../dom/questionTypes";
 import { getAnswerSlotByIndex } from "./answerControls";
 import { getClassNumber, getMoodleAnswerLabelText, labelsMatch } from "../../dom/questionDom";
+import { convertLatexTokensToSymbols } from "../../shared/latexSymbols";
 
 export function getDdwtosDropGroupIndex(drop: Element) {
   return getClassNumber(drop, "group");
@@ -71,7 +72,7 @@ export function setDdwtosDropVisibleLabel(drop: HTMLElement, label: string) {
     drop.prepend(labelNode);
   }
 
-  labelNode.textContent = label;
+  labelNode.textContent = convertLatexTokensToSymbols(label);
 }
 
 export function setDdwtosDropAnswer(questionNode: Element, drop: HTMLElement, label: string) {

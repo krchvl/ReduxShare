@@ -1,12 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getQuizAttemptTestApi } from "./helpers/quizAttemptApi";
-import { exactAnswerData, sourceAnswerData } from "./helpers/sourceData";
+import {
+  answerSlot,
+  exactAnswerData,
+  exactSuggestion,
+  slottedAnswerData,
+  sourceAnswerData,
+  unknownSubmission,
+} from "./helpers/sourceData";
 import { setCurrentStoredState } from "../src/state";
 import { syncLanguage, syncContentUi } from "../src/logic/runtime";
 import { convertLatexTokensToSymbols, flattenSuperscripts } from "../src/shared/latexSymbols";
+import type { AnswerData } from "../src/model";
 
+const TEST_MODE_STUB = "__REDUXSHARE_TEST_MODE__";
 const QUESTION_ID = "900";
 const TEXT_QUESTION_ID = "901";
+const DDWTOS_QUESTION_ID = "902";
+
+const idleAiState = {
+  status: "idle",
+  answer: null,
+  confidence: null,
+  actions: [],
+  error: null,
+} as const;
 
 function baseStoredState() {
   return {
@@ -85,11 +103,49 @@ function getInput(id: string) {
   return input as HTMLInputElement;
 }
 
+function renderDdwtosQuestion() {
+  document.body.innerHTML = `
+    <div id="question-902-1" class="que ddwtos deferredfeedback" data-questionid="${DDWTOS_QUESTION_ID}">
+      <div class="content">
+        <div class="formulation clearfix">
+          <div class="qtext">
+            <span class="place1 drop active group1">&nbsp;<span class="accesshide">Blank 1</span></span>
+          </div>
+          <div class="answercontainer">
+            <div class="draggrouphomes1">
+              <span class="draghome choice1 group1 dragplaceholder">\\(x \\geq 5\\)</span>
+              <span class="draghome user-select-none choice1 group1 unplaced">\\(x \\geq 5\\)</span>
+              <span class="draghome choice2 group1 dragplaceholder">\\(x \\leq 5\\)</span>
+              <span class="draghome user-select-none choice2 group1 unplaced">\\(x \\leq 5\\)</span>
+            </div>
+          </div>
+          <input type="hidden" id="q902_1_p1" class="placeinput place1 group1" name="q902:1_p1" value="0" />
+        </div>
+      </div>
+    </div>`;
+
+  return document.querySelector(".que") as Element;
+}
+
 function getPortalRoot() {
   const portal = document.querySelector('[data-reduxshare-answer-menu-portal="true"]');
   expect(portal).toBeInstanceOf(HTMLElement);
   expect(portal?.shadowRoot).toBeTruthy();
   return portal!.shadowRoot!;
+}
+
+function renderMarkup(markup: string) {
+  const host = document.createElement("div");
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = markup;
+  return root;
+}
+
+function labelTexts(root: ShadowRoot, menuKey: string) {
+  return Array.from(
+    root.querySelectorAll(`[data-answer-menu="${menuKey}"] .flyout-label`),
+    (label) => label.textContent ?? "",
+  );
 }
 
 async function setupPage(state: unknown) {
@@ -103,6 +159,7 @@ async function setupPage(state: unknown) {
 
 describe("LaTeX answer symbols", () => {
   afterEach(() => {
+    vi.stubGlobal(TEST_MODE_STUB, true);
     vi.useRealTimers();
   });
 
@@ -157,6 +214,41 @@ describe("LaTeX answer symbols", () => {
     expect(convertLatexTokensToSymbols("plain answer")).toBe("plain answer");
     expect(convertLatexTokensToSymbols("\\unknowncommand")).toBe("\\unknowncommand");
     expect(convertLatexTokensToSymbols("50\\%")).toBe("50%");
+  });
+
+  it("converts further relation, arrow and letter commands", () => {
+    expect(convertLatexTokensToSymbols("\\geqslant 5")).toBe("≥ 5");
+    expect(convertLatexTokensToSymbols("\\leqslant 5")).toBe("≤ 5");
+    expect(convertLatexTokensToSymbols("a \\ne b")).toBe("a ≠ b");
+    expect(convertLatexTokensToSymbols("a \\equiv b")).toBe("a ≡ b");
+    expect(convertLatexTokensToSymbols("a \\doteq b")).toBe("a ≐ b");
+    expect(convertLatexTokensToSymbols("a \\ll b \\gg c")).toBe("a ≪ b ≫ c");
+    expect(convertLatexTokensToSymbols("a \\nless b \\ngtr c")).toBe("a ≮ b ≯ c");
+    expect(convertLatexTokensToSymbols("a \\nleq b \\ngeq c")).toBe("a ≰ b ≱ c");
+    expect(convertLatexTokensToSymbols("a \\mid b")).toBe("a ∣ b");
+    expect(convertLatexTokensToSymbols("a \\parallel b \\perp c")).toBe("a ∥ b ⊥ c");
+    expect(convertLatexTokensToSymbols("a \\longrightarrow b")).toBe("a ⟶ b");
+    expect(convertLatexTokensToSymbols("a \\Longrightarrow b")).toBe("a ⟹ b");
+    expect(convertLatexTokensToSymbols("a \\Longleftrightarrow b")).toBe("a ⟺ b");
+    expect(convertLatexTokensToSymbols("a \\rightleftharpoons b")).toBe("a ⇌ b");
+    expect(convertLatexTokensToSymbols("A \\setminus B")).toBe("A ∖ B");
+    expect(convertLatexTokensToSymbols("x \\in \\ell")).toBe("x ∈ ℓ");
+  });
+
+  it("treats fraction aliases and font wrappers like their base commands", () => {
+    expect(convertLatexTokensToSymbols("\\dfrac{1}{2}")).toBe("1/2");
+    expect(convertLatexTokensToSymbols("\\tfrac{3}{4}")).toBe("3/4");
+    expect(convertLatexTokensToSymbols("\\mathbf{x \\lt y}")).toBe("x < y");
+    expect(convertLatexTokensToSymbols("\\boldsymbol{\\alpha}")).toBe("α");
+    expect(convertLatexTokensToSymbols("\\texttt{answer}")).toBe("answer");
+  });
+
+  it("renders an escaped space and paired display math delimiters as plain text", () => {
+    expect(convertLatexTokensToSymbols("a\\ b")).toBe("a b");
+    expect(convertLatexTokensToSymbols("$$x \\geq 5$$")).toBe("x ≥ 5");
+    expect(convertLatexTokensToSymbols("$$5$$ and $$6$$")).toBe("5 and 6");
+    expect(convertLatexTokensToSymbols("cost $$5")).toBe("cost $$5");
+    expect(convertLatexTokensToSymbols("$5 and $6")).toBe("$5 and $6");
   });
 
   it("applies a LaTeX exact answer to the matching choice option", async () => {
@@ -234,5 +326,135 @@ describe("LaTeX answer symbols", () => {
 
     expect(getInput("q900:1_choice0").checked).toBe(true);
     expect(getInput("q900:1_choice1").checked).toBe(false);
+  });
+
+  it("shows symbols instead of TeX tokens in the R-menu for both sources", async () => {
+    const api = await getQuizAttemptTestApi();
+    const externalData: AnswerData = {
+      anchors: [],
+      suggestions: [exactSuggestion("\\(x \\geq 5\\)")],
+      submissions: [unknownSubmission("x \\lt 5", 3)],
+      slots: [],
+    };
+    const internalData: AnswerData = {
+      anchors: [],
+      suggestions: [exactSuggestion("\\dfrac{1}{2}")],
+      submissions: [unknownSubmission("\\alpha", 2)],
+      slots: [],
+    };
+    const root = renderMarkup(
+      api.getAnswerMenuMarkup(
+        sourceAnswerData({ external: externalData, reduxshare: internalData }),
+        false,
+        idleAiState,
+      ),
+    );
+
+    expect(labelTexts(root, "external-exact")).toEqual(["x ≥ 5"]);
+    expect(labelTexts(root, "external-stats")).toEqual(["x < 5"]);
+    expect(labelTexts(root, "reduxshare-exact")).toEqual(["1/2"]);
+    expect(labelTexts(root, "reduxshare-stats")).toEqual(["α"]);
+    expect(root.textContent).not.toContain("\\");
+  });
+
+  it("shows the symbol in the flyout row and its hovercard while the action key stays raw", async () => {
+    const state = baseStoredState();
+    const api = await setupPage(state);
+    renderChoiceQuestion();
+    const answerData = sourceAnswerData({
+      external: {
+        anchors: [],
+        suggestions: [{ ...exactSuggestion("\\gt"), contributor: "alice" }],
+        submissions: [],
+        slots: [],
+      },
+    });
+    const host = api.createAnswerWidgetHost(
+      QUESTION_ID,
+      api.createEmptyVariantCounts(),
+      answerData,
+      null,
+      true,
+    );
+    host.setAttribute("data-reduxshare-choice-input-id", "q900:1_choice0");
+    document.getElementById("q900:1_choice0_label")!.append(host);
+
+    const trigger = host.shadowRoot?.querySelector<HTMLButtonElement>(".trigger");
+    expect(trigger).toBeInstanceOf(HTMLButtonElement);
+    trigger!.click();
+
+    const shadowRoot = getPortalRoot();
+    expect(labelTexts(shadowRoot, "external-exact")).toEqual([">"]);
+
+    const option = shadowRoot.querySelector<HTMLElement>(
+      '[data-answer-menu="external-exact"] .flyout-option[data-answer-label]',
+    );
+    expect(option).toBeInstanceOf(HTMLElement);
+    expect(option!.dataset.answerLabel).toBe("\\gt");
+
+    option!.dispatchEvent(new MouseEvent("mouseenter", { clientX: 40, clientY: 40 }));
+
+    const hovercard = shadowRoot.querySelector<HTMLElement>(".flyout-hovercard");
+    expect(hovercard?.hidden).toBe(false);
+    expect(hovercard?.querySelector(".flyout-hovercard__title")?.textContent).toBe(">");
+    expect(hovercard?.textContent).toContain("alice");
+    expect(hovercard?.textContent).not.toContain("\\gt");
+
+    option!.click();
+
+    expect(getInput("q900:1_choice0").checked).toBe(true);
+    expect(getInput("q900:1_choice1").checked).toBe(false);
+  });
+
+  it("types the converted sign into a text answer with humanized typing on", async () => {
+    vi.useFakeTimers();
+    const baseState = baseStoredState();
+    const typingState = {
+      ...baseState,
+      settings: { ...baseState.settings, humanTyping: true },
+    };
+    const api = await getQuizAttemptTestApi();
+    api.setStoredState(typingState);
+    setCurrentStoredState(typingState);
+    syncLanguage(typingState);
+    syncContentUi();
+    const questionNode = renderTextQuestion();
+    document
+      .querySelectorAll('[data-reduxshare-answer-widget="true"]')
+      .forEach((node) => node.remove());
+    api.setSourceAnswerData(TEXT_QUESTION_ID, "external", exactAnswerData("\\(x \\geq 5\\)"));
+
+    vi.stubGlobal(TEST_MODE_STUB, false);
+
+    expect(api.scheduleAutoSelectAnswer(TEXT_QUESTION_ID, questionNode, typingState, false)).toBe(
+      true,
+    );
+
+    const input = getInput("q901:1_response");
+    const tickMs = 25;
+    const maxTicks = Math.ceil(65000 / tickMs);
+
+    for (let tick = 0; tick < maxTicks && input.value !== "x ≥ 5"; tick += 1) {
+      await vi.advanceTimersByTimeAsync(tickMs);
+    }
+
+    expect(input.value).toBe("x ≥ 5");
+  });
+
+  it("writes the symbol into the drop zone label of a drag-and-drop text question", async () => {
+    const state = baseStoredState();
+    const api = await setupPage(state);
+    const questionNode = renderDdwtosQuestion();
+    api.setSourceAnswerData(
+      DDWTOS_QUESTION_ID,
+      "external",
+      slottedAnswerData([answerSlot(1, { suggestions: [exactSuggestion("x \\geq 5")] })]),
+    );
+
+    expect(api.scheduleAutoSelectAnswer(DDWTOS_QUESTION_ID, questionNode, state, true)).toBe(true);
+
+    const drop = questionNode.querySelector<HTMLElement>(".drop.place1")!;
+    expect(drop.querySelector("[data-reduxshare-ddwtos-label]")?.textContent).toBe("x ≥ 5");
+    expect(drop.textContent).not.toContain("\\");
   });
 });
