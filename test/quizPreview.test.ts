@@ -192,6 +192,46 @@ describe("quiz preview panel", () => {
     );
   });
 
+  it("shows LaTeX answer labels as plain symbols on both source tabs", () => {
+    const question: QuizPreviewQuestion = {
+      questionId: "3699",
+      questionType: "multichoice",
+      questionHash: "abc",
+      questionText: "Выберите верное неравенство",
+      answerOptions: [],
+      reduxshare: {
+        anchors: [],
+        suggestions: [{ correctness: 2, confidence: 1, label: "\\(x \\geq 5\\)" }],
+        submissions: [{ correctness: 1, count: 2, label: "x \\lt 5" }],
+        slots: [],
+      },
+      external: {
+        anchors: [],
+        suggestions: [{ correctness: 2, confidence: 1, label: "\\dfrac{1}{2}" }],
+        submissions: [{ correctness: 0, count: 1, label: "\\alpha \\ne \\beta" }],
+        slots: [],
+      },
+    };
+
+    showQuizPreviewQuestions([question], false);
+
+    const answerLabels = (shadow: ShadowRoot) =>
+      Array.from(
+        shadow.querySelectorAll(".reduxshare-preview-answer-label"),
+        (label) => label.textContent,
+      );
+
+    const internalModal = getPreviewModal();
+    expect(answerLabels(internalModal)).toEqual(["x < 5", "x ≥ 5"]);
+    expect(internalModal.textContent).not.toContain("\\");
+
+    internalModal.querySelector<HTMLButtonElement>('[data-tab="external"]')!.click();
+
+    const externalModal = getPreviewModal();
+    expect(answerLabels(externalModal)).toEqual(["α ≠ β", "1/2"]);
+    expect(externalModal.textContent).not.toContain("\\");
+  });
+
   it("defaults to the external tab when the internal database has nothing", () => {
     const question: QuizPreviewQuestion = {
       questionId: "42",

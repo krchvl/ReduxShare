@@ -6,6 +6,7 @@ import {
 } from "../../dom/questionDom";
 import { getPreferredSuggestionLabels } from "../../data/answerData";
 import { isDragMarkerQuestionType } from "../../dom/questionTypes";
+import { convertLatexTokensToSymbols } from "../../shared/latexSymbols";
 import { getAnswerSlotByIndex } from "./answerControls";
 
 export function getDdmarkerChoiceIndex(element: Element) {
@@ -163,10 +164,19 @@ export function createDdmarkerVisualMarker(questionNode: Element, choiceIndex: n
   marker.removeAttribute("tabindex");
   marker.removeAttribute("draggable");
 
-  if (!marker.querySelector(".markertext")) {
+  const existingMarkerText = marker.querySelector(".markertext");
+
+  if (existingMarkerText) {
+    const rawText = existingMarkerText.textContent ?? "";
+    existingMarkerText.textContent = convertLatexTokensToSymbols(
+      rawText.trim() ? rawText : getDdmarkerChoiceLabel(questionNode, choiceIndex),
+    );
+  } else {
     const markerText = document.createElement("span");
     markerText.className = "markertext";
-    markerText.textContent = getDdmarkerChoiceLabel(questionNode, choiceIndex);
+    markerText.textContent = convertLatexTokensToSymbols(
+      getDdmarkerChoiceLabel(questionNode, choiceIndex),
+    );
     marker.append(markerText);
   }
 

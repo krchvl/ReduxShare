@@ -3,22 +3,48 @@ const LATEX_SYMBOLS: Record<string, string> = {
   lt: "<",
   ge: "≥",
   geq: "≥",
+  geqq: "≧",
+  geqslant: "≥",
+  ngeq: "≱",
+  gneq: "≩",
+  gg: "≫",
   le: "≤",
   leq: "≤",
+  leqq: "≦",
+  leqslant: "≤",
+  nleq: "≰",
+  lneq: "≨",
+  ll: "≪",
+  nless: "≮",
+  ngtr: "≯",
   ne: "≠",
   neq: "≠",
   equiv: "≡",
   approx: "≈",
   sim: "∼",
+  simeq: "≃",
   cong: "≅",
+  doteq: "≐",
+  triangleq: "≜",
   propto: "∝",
   asymp: "≍",
+  prec: "≺",
+  succ: "≻",
+  mid: "∣",
+  nmid: "∤",
+  parallel: "∥",
+  perp: "⊥",
+  vdash: "⊢",
+  dashv: "⊣",
+  models: "⊨",
   subset: "⊂",
   supset: "⊃",
   subseteq: "⊆",
   supseteq: "⊇",
   sqsubset: "⊏",
   sqsupset: "⊐",
+  sqsubseteq: "⊑",
+  sqsupseteq: "⊒",
   in: "∈",
   notin: "∉",
   ni: "∋",
@@ -36,6 +62,26 @@ const LATEX_SYMBOLS: Record<string, string> = {
   ominus: "⊖",
   otimes: "⊗",
   odot: "⊙",
+  oslash: "⊘",
+  boxplus: "⊞",
+  boxminus: "⊟",
+  boxtimes: "⊠",
+  ltimes: "⋉",
+  rtimes: "⋊",
+  sqcap: "⊓",
+  sqcup: "⊔",
+  uplus: "⊎",
+  setminus: "∖",
+  smallsetminus: "∖",
+  diamond: "◇",
+  triangleleft: "◁",
+  triangleright: "▷",
+  bigtriangleup: "△",
+  bigtriangledown: "▽",
+  dagger: "†",
+  ddagger: "‡",
+  top: "⊤",
+  bot: "⊥",
   to: "→",
   rightarrow: "→",
   leftarrow: "←",
@@ -43,12 +89,27 @@ const LATEX_SYMBOLS: Record<string, string> = {
   leftrightarrow: "↔",
   uparrow: "↑",
   downarrow: "↓",
+  nearrow: "↗",
+  searrow: "↘",
+  swarrow: "↙",
+  nwarrow: "↖",
+  nrightarrow: "↛",
+  hookrightarrow: "↪",
+  hookleftarrow: "↩",
+  rightleftharpoons: "⇌",
   Rightarrow: "⇒",
   Leftarrow: "⇐",
   Leftrightarrow: "⇔",
   implies: "⇒",
   iff: "⇔",
+  longrightarrow: "⟶",
+  longleftarrow: "⟵",
+  longleftrightarrow: "⟷",
+  Longrightarrow: "⟹",
+  Longleftarrow: "⟸",
+  Longleftrightarrow: "⟺",
   mapsto: "↦",
+  longmapsto: "⟼",
   land: "∧",
   wedge: "∧",
   lor: "∨",
@@ -72,6 +133,10 @@ const LATEX_SYMBOLS: Record<string, string> = {
   square: "□",
   ldots: "…",
   dots: "…",
+  dotsb: "⋯",
+  dotsc: "⋯",
+  dotsi: "⋮",
+  dotso: "…",
   cdots: "⋯",
   vdots: "⋮",
   ddots: "⋱",
@@ -127,6 +192,12 @@ const LATEX_SYMBOLS: Record<string, string> = {
   Phi: "Φ",
   Psi: "Ψ",
   Omega: "Ω",
+  ell: "ℓ",
+  hbar: "ℏ",
+  Re: "ℜ",
+  Im: "ℑ",
+  wp: "℘",
+  aleph: "ℵ",
 };
 
 const BLACKBOARD_SYMBOLS: Record<string, string> = {
@@ -185,6 +256,9 @@ const SUPERSCRIPT_CHARACTERS: Record<string, string> = {
 
 const SUPERSCRIPT_PATTERN = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]/g;
 
+const MAX_LATEX_INPUT_LENGTH = 2000;
+const MAX_LATEX_NESTING_DEPTH = 16;
+
 const TEXT_COMMANDS = new Set([
   "text",
   "mathrm",
@@ -195,7 +269,24 @@ const TEXT_COMMANDS = new Set([
   "textit",
   "mathsf",
   "mathtt",
+  "textsf",
+  "texttt",
+  "textnormal",
+  "textup",
+  "textmd",
+  "textsl",
+  "textsc",
+  "emph",
+  "mathbf",
+  "boldsymbol",
+  "mathit",
+  "mathcal",
+  "mathscr",
+  "mathfrak",
+  "mathnormal",
 ]);
+
+const FRACTION_COMMANDS = new Set(["frac", "dfrac", "tfrac", "cfrac"]);
 
 const ESCAPED_CHARACTERS: Record<string, string> = {
   "%": "%",
@@ -209,6 +300,7 @@ const ESCAPED_CHARACTERS: Record<string, string> = {
   ")": "",
   "[": "",
   "]": "",
+  " ": " ",
   ",": " ",
   ";": " ",
   ":": " ",
@@ -285,7 +377,11 @@ function toRootPrefix(index: string): string {
   return `${toSuperscript(normalized)}√`;
 }
 
-function convertLatexString(value: string): string {
+function convertLatexString(value: string, depth = 0): string {
+  if (depth >= MAX_LATEX_NESTING_DEPTH) {
+    return value;
+  }
+
   let result = "";
   let index = 0;
 
@@ -312,7 +408,7 @@ function convertLatexString(value: string): string {
     const commandMatch = /^\\([a-zA-Z]+)/.exec(rest);
 
     if (!commandMatch) {
-      const escapedMatch = /^\\([^\s])/.exec(rest);
+      const escapedMatch = /^\\([^\s]| )/.exec(rest);
 
       if (escapedMatch) {
         result += Object.hasOwn(ESCAPED_CHARACTERS, escapedMatch[1])
@@ -330,12 +426,22 @@ function convertLatexString(value: string): string {
     const name = commandMatch[1];
     const cursor = index + commandMatch[0].length;
 
-    if (name === "frac") {
-      const numerator = readBalancedGroup(value, cursor);
+    if (FRACTION_COMMANDS.has(name)) {
+      let fractionStart = cursor;
+
+      if (name === "cfrac") {
+        const alignMatch = /^\s*\[[lcr]\]/.exec(value.slice(cursor));
+
+        if (alignMatch) {
+          fractionStart = cursor + alignMatch[0].length;
+        }
+      }
+
+      const numerator = readBalancedGroup(value, fractionStart);
       const denominator = numerator ? readBalancedGroup(value, numerator.end) : null;
 
       if (numerator && denominator) {
-        result += `${convertLatexString(numerator.content)}/${convertLatexString(denominator.content)}`;
+        result += `${convertLatexString(numerator.content, depth + 1)}/${convertLatexString(denominator.content, depth + 1)}`;
         index = denominator.end;
         continue;
       }
@@ -354,7 +460,7 @@ function convertLatexString(value: string): string {
       const radicand = readBalancedGroup(value, contentStart);
 
       if (radicand) {
-        const base = convertLatexString(radicand.content);
+        const base = convertLatexString(radicand.content, depth + 1);
         result += rootIndex ? `${toRootPrefix(rootIndex)}${base}` : `√${base}`;
         index = radicand.end;
         continue;
@@ -366,7 +472,7 @@ function convertLatexString(value: string): string {
 
       if (group) {
         const letter = group.content.trim();
-        result += BLACKBOARD_SYMBOLS[letter] ?? convertLatexString(group.content);
+        result += BLACKBOARD_SYMBOLS[letter] ?? convertLatexString(group.content, depth + 1);
         index = group.end;
         continue;
       }
@@ -376,7 +482,7 @@ function convertLatexString(value: string): string {
       const group = readBalancedGroup(value, cursor);
 
       if (group) {
-        result += convertLatexString(group.content);
+        result += convertLatexString(group.content, depth + 1);
         index = group.end;
         continue;
       }
@@ -395,12 +501,28 @@ function convertLatexString(value: string): string {
   return result;
 }
 
-export function convertLatexTokensToSymbols(value: string): string {
-  if (!value.includes("\\") && !value.includes("^")) {
+function stripDisplayMathDelimiters(value: string) {
+  const delimiterCount = value.split("$$").length - 1;
+
+  if (delimiterCount < 2 || delimiterCount % 2 !== 0) {
     return value;
   }
 
-  return convertLatexString(value);
+  return value.split("$$").join("");
+}
+
+export function convertLatexTokensToSymbols(value: string): string {
+  if (value.length > MAX_LATEX_INPUT_LENGTH) {
+    return value;
+  }
+
+  const source = stripDisplayMathDelimiters(value);
+
+  if (!source.includes("\\") && !source.includes("^")) {
+    return source;
+  }
+
+  return convertLatexString(source, 0);
 }
 
 export function flattenSuperscripts(value: string): string {

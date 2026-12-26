@@ -10,6 +10,7 @@ import type {
 import { CONTENT_THEME_HOST_DEFAULTS } from "../logic/theme";
 import { getContentTranslator, type TranslateFn } from "../i18n/contentI18n";
 import { getBooleanSuggestionValue } from "../shared/answerParsing";
+import { convertLatexTokensToSymbols } from "../shared/latexSymbols";
 import { isDownvotedAnswerItem } from "../data/answerData";
 import { getCheckIconMarkup, getQuestionTypeScanIconMarkup, getSourceTabIconMarkup } from "./icons";
 import { isOfficialAiAvailable } from "../lib/envConfig";
@@ -49,6 +50,10 @@ function correctnessColor(correctness: number): string {
   if (correctness === 2) return "#4ade80";
   if (correctness <= 0) return "#f87171";
   return "#ffffff";
+}
+
+function getDisplayAnswerLabel(item: { label: string; displayLabel?: string }) {
+  return convertLatexTokensToSymbols(item.displayLabel ?? item.label);
 }
 
 function getFlyoutActionAttributes(item: { label: string; actionSlotIndex?: number | null }) {
@@ -191,7 +196,7 @@ function renderSuggestionFlyout(suggestions: SuggestionItem[]): string {
       (s) => `
       <div class="flyout-option flyout-row" ${getFlyoutActionAttributes(s)}${getAnswerMetaDataAttributes(s)}>
         <div class="flyout-label-block">
-          <span class="flyout-label">${escapeHtml(s.displayLabel ?? s.label)}</span>
+          <span class="flyout-label">${escapeHtml(getDisplayAnswerLabel(s))}</span>
         </div>
         <span class="flyout-pct" style="color:${correctnessColor(s.correctness)}">${Math.round(s.confidence * 100)}%</span>
       </div>`,
@@ -212,7 +217,7 @@ function renderSubmissionFlyout(submissions: SubmissionItem[]): string {
       return `
       <div class="flyout-option flyout-row" ${getFlyoutActionAttributes(s)}${getAnswerMetaDataAttributes(s)}${getAnswerVoteDataAttributes(s)}>
         <div class="flyout-label-block">
-          <span class="flyout-label${wrongClass}${dubiousClass}">${escapeHtml(s.displayLabel ?? s.label)}</span>
+          <span class="flyout-label${wrongClass}${dubiousClass}">${escapeHtml(getDisplayAnswerLabel(s))}</span>
         </div>
         <span class="flyout-pct" style="color:${correctnessColor(s.correctness)}">${s.count}</span>${renderVoteCluster(s)}
       </div>`;
@@ -305,9 +310,19 @@ export function attachAnswerHovercards(shadowRoot: ShadowRoot) {
     }
 
     const label = anchor.dataset.answerLabel ?? "";
-    hovercard.innerHTML =
-      (label ? `<div class="flyout-hovercard__title">${escapeHtml(label)}</div>` : "") +
-      lines.map((line) => `<div class="flyout-hovercard__line">${escapeHtml(line)}</div>`).join("");
+    hovercard.replaceChildren();
+    if (label) {
+      const title = document.createElement("div");
+      title.className = "flyout-hovercard__title";
+      title.textContent = convertLatexTokensToSymbols(label);
+      hovercard.append(title);
+    }
+    for (const line of lines) {
+      const lineElement = document.createElement("div");
+      lineElement.className = "flyout-hovercard__line";
+      lineElement.textContent = line;
+      hovercard.append(lineElement);
+    }
     hovercard.hidden = false;
 
     const originRect = origin.getBoundingClientRect();
