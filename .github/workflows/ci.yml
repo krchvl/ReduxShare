@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == "pull_request" && github.ref || github.run_id }}
   cancel-in-progress: true
 
 env:
@@ -73,6 +73,11 @@ jobs:
           else
             from="${{ github.event.before }}"
             to="${{ github.event.after }}"
+          fi
+          resolve() { git rev-parse --verify --quiet "$1^{commit}" >/dev/null; }
+          if ! resolve "$from" || ! resolve "$to"; then
+            echo "::warning::Cannot resolve range $from..$to, skipping commit message lint"
+            exit 0
           fi
           count="$(git rev-list --count "$from..$to")"
           if [ "$count" = "0" ]; then
