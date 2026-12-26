@@ -9,7 +9,7 @@ import {
   syncLanguage,
 } from "../logic/runtime";
 import { FETCH_QUIZ_PREVIEW_MESSAGE } from "../shared/messages";
-import { DEFAULT_HOTKEY, DEFAULT_HOTKEY_CODE, type StoredStateLike } from "../model";
+import type { StoredStateLike } from "../model";
 import { currentStoredState, setCurrentStoredState } from "../state";
 import {
   beginQuizPreviewLoading,
@@ -36,10 +36,10 @@ import {
 } from "../lib/quizIdScan";
 import { preloadQuizQuestions, type PreloadQuizQuestionsPayload } from "../lib/quizAttemptPreload";
 import {
+  formatStoredHotkeyLabel,
   hotkeyMatchesEvent,
   isEditableHotkeyTarget,
-  normalizeHotkeyCode,
-  normalizeHotkeyValue,
+  normalizeHotkeyBinding,
 } from "./quizAttempt/hotkeys";
 import { isQuizViewUrl } from "./quizAttempt/quizUrl";
 import type { QuizPreviewQuestion, QuizPreviewRequestPayload, QuizPreviewResponse } from "../model";
@@ -137,8 +137,7 @@ const QUIZ_PREVIEW_BUTTON_MARKUP = `
   </button>
 `;
 
-let quizPreviewHotkey = DEFAULT_HOTKEY;
-let quizPreviewHotkeyCode = DEFAULT_HOTKEY_CODE;
+let quizPreviewHotkey = normalizeHotkeyBinding(undefined);
 let quizPreviewHotkeyEnabled = true;
 let quizPreviewHotkeyListenerInstalled = false;
 let quizPreviewMountObserverInstalled = false;
@@ -485,7 +484,7 @@ function handleQuizPreviewHotkey(event: KeyboardEvent) {
     !quizPreviewHotkeyEnabled ||
     event.defaultPrevented ||
     isEditableHotkeyTarget(event) ||
-    !hotkeyMatchesEvent(quizPreviewHotkey, quizPreviewHotkeyCode, event)
+    !hotkeyMatchesEvent(quizPreviewHotkey, event)
   ) {
     return;
   }
@@ -500,9 +499,7 @@ function syncQuizPreviewHotkey(storedState: StoredStateLike | undefined) {
     return;
   }
 
-  const settings = storedState?.settings;
-  quizPreviewHotkey = normalizeHotkeyValue(settings?.hotkey);
-  quizPreviewHotkeyCode = normalizeHotkeyCode(settings?.hotkeyCode, settings?.hotkey);
+  quizPreviewHotkey = normalizeHotkeyBinding(storedState?.settings);
   quizPreviewHotkeyEnabled = canUseQuizFeatures(storedState);
 
   if (quizPreviewHotkeyListenerInstalled) {
@@ -534,7 +531,7 @@ function updateQuizPreviewButton(button: HTMLElement) {
     labelNode.textContent = label;
   }
 
-  const title = `${label} (${quizPreviewHotkey})`;
+  const title = `${label} (${formatStoredHotkeyLabel(quizPreviewHotkey)})`;
 
   if (trigger && trigger.title !== title) {
     trigger.title = title;

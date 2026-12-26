@@ -1,4 +1,13 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { LoginScreen, RegisterScreen } from "./components/AuthScreens";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Shell } from "./components/Shell";
@@ -186,19 +195,21 @@ export function App() {
     const patch: StoredStatePatch = {};
 
     if (!previousState || previousState.settings !== settings) {
-      const changedSettings: Record<string, unknown> = {};
+      const changedSettings: Partial<Settings> = {};
 
       if (previousState) {
         for (const key of Object.keys(settings) as Array<keyof Settings>) {
           if (settings[key] !== previousState.settings[key]) {
-            changedSettings[key] = settings[key];
+            (changedSettings as Record<keyof Settings, unknown>)[key] = settings[key];
           }
         }
       } else {
         Object.assign(changedSettings, settings);
       }
 
-      patch.settings = changedSettings as unknown as Settings;
+      if (Object.keys(changedSettings).length > 0) {
+        patch.settings = changedSettings;
+      }
     }
 
     if (!previousState || previousState.authSession !== authSession) {
@@ -404,6 +415,10 @@ export function App() {
     }
   }
 
+  const patchSettings = useCallback((patch: Partial<Settings>) => {
+    setSettings((current) => ({ ...current, ...patch }));
+  }, []);
+
   return (
     <I18nProvider language={settings.language}>
       <ErrorBoundary>
@@ -443,6 +458,7 @@ export function App() {
                 isAuthenticated={authSession !== null}
                 popupState={popupState}
                 onSettingsChange={setSettings}
+                onSettingsPatch={patchSettings}
                 onPopupStateChange={setPopupState}
                 onMenuOpenChange={setMenuOpen}
                 onCheckUpdates={handleCheckUpdates}

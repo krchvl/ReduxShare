@@ -601,7 +601,8 @@ button:focus-visible {
     filter 120ms ease,
     transform 120ms ease,
     border-color 120ms ease,
-    background 120ms ease;
+    background 120ms ease,
+    color 120ms ease;
 }
 
 .button:hover:not(:disabled) {
@@ -2239,8 +2240,9 @@ button:focus-visible {
   font-weight: 400;
 }
 
-.secondary-wide-button:hover {
+.secondary-wide-button:hover:not(:disabled) {
   background-color: var(--accent);
+  color: var(--black);
 }
 
 .theme-picker {

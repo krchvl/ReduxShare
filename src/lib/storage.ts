@@ -1,10 +1,17 @@
-import type { StoredState, UserProfile } from "../types";
+import type { Settings, StoredState, UserProfile } from "../types";
+import { PATCH_STORED_STATE_MESSAGE } from "../shared/messages";
 import { APP_STORAGE_KEY } from "../shared/storageKeys";
+
+const UNKNOWN_MESSAGE_ERROR = "Unknown message type";
 
 const hasChromeStorage = () =>
   typeof chrome !== "undefined" &&
   Boolean(chrome.storage?.local?.get) &&
   Boolean(chrome.storage?.local?.set);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
 
 export async function loadStoredState(): Promise<Partial<StoredState>> {
   if (hasChromeStorage()) {
@@ -26,9 +33,9 @@ export async function loadStoredState(): Promise<Partial<StoredState>> {
   }
 }
 
-export type StoredStatePatch = Omit<Partial<StoredState>, "userProfile"> & {
+export type StoredStatePatch = Omit<Partial<StoredState>, "settings" | "userProfile"> & {
+  settings?: Partial<Settings>;
   userProfile?: Partial<UserProfile> | null;
-
   moodleDomain?: string | null;
 };
 
@@ -75,12 +82,19 @@ function enqueueStoredStateMutation(run: () => Promise<void>): Promise<void> {
   return operation;
 }
 
-export function patchStoredState(patch: StoredStatePatch): Promise<void> {
+export function patchStoredStateLocally(patch: StoredStatePatch): Promise<void> {
   return enqueueStoredStateMutation(async () => {
     const currentState = await loadStoredState();
+    const currentSettings = isRecord(currentState.settings) ? currentState.settings : {};
     const nextState = {
       ...currentState,
       ...patch,
+      settings: patch.settings
+        ? {
+            ...currentSettings,
+            ...patch.settings,
+          }
+        : currentState.settings,
       userProfile: mergeUserProfile(
         patch.userProfile ?? currentState.userProfile,
         currentState.userProfile,
@@ -100,6 +114,87 @@ export function patchStoredState(patch: StoredStatePatch): Promise<void> {
 
     window.localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(nextState));
   });
+}
+
+function parseBackgroundPatchResponse(response: unknown): { handled: boolean; error?: string } {
+  if (!isRecord(response)) {
+    return { handled: false };
+  }
+
+  if (response.ok === true) {
+    return { handled: true };
+  }
+
+  if (typeof response.error === "string" && response.error === UNKNOWN_MESSAGE_ERROR) {
+    return { handled: false };
+  }
+
+  if (typeof response.error === "string" && response.error.length > 0) {
+    return { handled: true, error: response.error };
+  }
+
+  return { handled: false };
+}
+
+function sendStoredStatePatchToBackground(
+  patch: StoredStatePatch,
+): Promise<{ handled: boolean; error?: string }> {
+  if (
+    typeof chrome === "undefined" ||
+    !chrome.runtime?.id ||
+    typeof chrome.runtime.sendMessage !== "function"
+  ) {
+    return Promise.resolve({ handled: false });
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result: { handled: boolean; error?: string }) => {
+      if (!settled) {
+        settled = true;
+        resolve(result);
+      }
+    };
+
+    try {
+      const returnValue: unknown = chrome.runtime.sendMessage(
+        { type: PATCH_STORED_STATE_MESSAGE, patch },
+        (response: unknown) => {
+          const lastError = chrome.runtime.lastError;
+
+          if (lastError) {
+            finish({ handled: false });
+            return;
+          }
+
+          finish(parseBackgroundPatchResponse(response));
+        },
+      );
+
+      if (returnValue && typeof (returnValue as Promise<unknown>).then === "function") {
+        (returnValue as Promise<unknown>).then(
+          (response) => finish(parseBackgroundPatchResponse(response)),
+          () => finish({ handled: false }),
+        );
+      }
+    } catch {
+      finish({ handled: false });
+    }
+  });
+}
+
+export async function patchStoredState(patch: StoredStatePatch): Promise<void> {
+  const backgroundResult = await sendStoredStatePatchToBackground(patch);
+
+  if (backgroundResult.handled) {
+    if (backgroundResult.error) {
+      throw new Error(backgroundResult.error);
+    }
+
+    return;
+  }
+
+  await patchStoredStateLocally(patch);
 }
 
 type StoredStateSaveInput = Omit<StoredState, "updateState"> &

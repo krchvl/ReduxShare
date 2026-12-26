@@ -97,7 +97,7 @@ The popup is organized as a section menu that collapses into an icon rail, and t
 - **Section menu** — the popup opens as a section grid that collapses into an icon rail; the logo hides while a section is open to free space.
 - **Personal stats** — solved tests, accuracy, imported questions, contributor leaderboard, and attempt history.
 - **Guest access** — browse the popup without signing in; sign-in gated sections are blurred until authorized.
-- **Hotkey** — the `R` trigger hotkey is configurable in settings.
+- **Hotkey** — the `R` trigger hotkey is configurable in settings, including modifier combinations such as `Ctrl+Shift+R`.
 - **i18n** — English and Russian, picked by browser language or manually.
 
 ### Manifest V3 ready

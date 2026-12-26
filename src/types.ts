@@ -4,6 +4,7 @@ import {
   normalizeHotkeyCode,
   normalizeHotkeyValue,
 } from "./lib/hotkeys";
+import { normalizeHotkeyModifiers } from "./shared/hotkeyModifiers";
 import { BUILTIN_SERVER_ID, getBuiltinServerConfig, type DataProviderId } from "./lib/envConfig";
 import {
   DEFAULT_ACCENT_COLOR,
@@ -103,6 +104,7 @@ export interface Settings {
   attemptStatusPanelClosed: boolean;
   hotkey: string;
   hotkeyCode: string;
+  hotkeyModifiers: string;
   themeId: ThemeId;
   customTheme: CustomThemePalette;
   language: LanguageSetting;
@@ -214,6 +216,7 @@ export const DEFAULT_SETTINGS: Settings = {
   attemptStatusPanelClosed: false,
   hotkey: DEFAULT_HOTKEY,
   hotkeyCode: DEFAULT_HOTKEY_CODE,
+  hotkeyModifiers: "",
   themeId: DEFAULT_THEME_ID,
   customTheme: customPaletteFromPalette(THEMES.standard.palette),
   language: "auto",
@@ -509,6 +512,7 @@ export function normalizeSettings(
     humanPrecursors: settings?.humanPrecursors ?? DEFAULT_SETTINGS.humanPrecursors,
     hotkey: normalizeHotkeyValue(settings?.hotkey),
     hotkeyCode: normalizeHotkeyCode(settings?.hotkeyCode, settings?.hotkey),
+    hotkeyModifiers: normalizeHotkeyModifiers(settings?.hotkeyModifiers),
     themeId: theme.themeId,
     customTheme: theme.customTheme,
     language: isLanguageSetting(settings?.language) ? settings.language : DEFAULT_SETTINGS.language,
