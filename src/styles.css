@@ -880,12 +880,10 @@ button:focus-visible {
 @keyframes settings-card-enter {
   from {
     opacity: 0;
-    transform: translateY(16px);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1137,7 +1135,8 @@ button:focus-visible {
   .settings-tab__text,
   .settings-tab__chevron,
   .settings-panel__view,
-  .settings-tabs__home {
+  .settings-tabs__home,
+  .settings-tabs__home svg {
     animation: none;
     transition-duration: 1ms;
   }
