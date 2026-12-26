@@ -10,6 +10,7 @@ import { CustomSelect, type CustomSelectOption } from "./CustomSelect";
 interface ServerPickerProps {
   settings: Settings;
   onSettingsChange: (settings: Settings) => void;
+  onSettingsPatch?: (patch: Partial<Settings>) => void;
   onLogout: () => void;
 }
 
@@ -46,7 +47,12 @@ function PingBadge({ latencyMs }: { latencyMs: number | null | undefined }) {
   );
 }
 
-export function ServerPicker({ settings, onSettingsChange, onLogout }: ServerPickerProps) {
+export function ServerPicker({
+  settings,
+  onSettingsChange,
+  onSettingsPatch,
+  onLogout,
+}: ServerPickerProps) {
   const { t } = useI18n();
   const [latencyById, setLatencyById] = useState<Record<string, number | null | undefined>>({});
   const [isAdding, setIsAdding] = useState(false);
@@ -69,6 +75,11 @@ export function ServerPicker({ settings, onSettingsChange, onLogout }: ServerPic
   }, [measureAllPings]);
 
   function patchSettings(patch: Partial<Settings>) {
+    if (onSettingsPatch) {
+      onSettingsPatch(patch);
+      return;
+    }
+
     onSettingsChange({ ...settings, ...patch });
   }
 

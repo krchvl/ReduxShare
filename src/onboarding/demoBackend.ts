@@ -7,6 +7,7 @@ import {
   FETCH_ESSAY_EXAMPLES_MESSAGE,
   FETCH_QUIZ_PREVIEW_MESSAGE,
   GENERATE_AI_ANSWER_MESSAGE,
+  PATCH_STORED_STATE_MESSAGE,
   SAVE_ESSAY_EXAMPLE_MESSAGE,
   SAVE_USER_ANSWER_MESSAGE,
   VOTE_ANSWER_MESSAGE,
@@ -259,6 +260,10 @@ export function handleMockMessage(message: unknown): unknown {
       confidence: 92,
       actions: [{ label: "63 percent of the time." }],
     };
+  }
+
+  if (record.type === PATCH_STORED_STATE_MESSAGE) {
+    return { ok: false, error: "Unknown message type" };
   }
 
   return { ok: true };

@@ -69,6 +69,7 @@ interface MainScreenProps {
   isAuthenticated?: boolean;
   popupState?: PopupState | null;
   onSettingsChange: (settings: Settings) => void;
+  onSettingsPatch?: (patch: Partial<Settings>) => void;
   onPopupStateChange?: (popupState: PopupState) => void;
   onMenuOpenChange?: (menuOpen: boolean) => void;
   onCheckUpdates: () => void;
@@ -367,6 +368,7 @@ export function MainScreen({
   isAuthenticated = true,
   popupState = null,
   onSettingsChange,
+  onSettingsPatch,
   onPopupStateChange,
   onMenuOpenChange,
   onCheckUpdates,
@@ -444,6 +446,28 @@ export function MainScreen({
     prevAiSettingsRef.current = settings.ai;
   }, [settings.ai]);
 
+  const settingsRef = useRef(settings);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+
+  const applySettingsPatch = useCallback(
+    (patch: Partial<Settings> | ((current: Settings) => Partial<Settings>)) => {
+      const resolvedPatch = typeof patch === "function" ? patch(settingsRef.current) : patch;
+
+      if (onSettingsPatch) {
+        onSettingsPatch(resolvedPatch);
+        return;
+      }
+
+      const nextSettings = { ...settingsRef.current, ...resolvedPatch };
+      settingsRef.current = nextSettings;
+      onSettingsChange(nextSettings);
+    },
+    [onSettingsChange, onSettingsPatch],
+  );
+
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       if (
@@ -457,12 +481,12 @@ export function MainScreen({
           connectionVerified: true,
           verifiedAt: aiTestState.verifiedAt,
         });
-        onSettingsChange({ ...settings, ai: nextAiSettings });
+        applySettingsPatch({ ai: nextAiSettings });
       }
     }, 500);
 
     return () => window.clearTimeout(timeoutId);
-  }, [aiDraft, aiTestState, canSaveAiSettings, effectiveAiAccessMode, settings, onSettingsChange]);
+  }, [aiDraft, aiTestState, canSaveAiSettings, effectiveAiAccessMode, applySettingsPatch]);
 
   useEffect(() => {
     aiDraftRef.current = aiDraft;
@@ -553,7 +577,7 @@ export function MainScreen({
   }, [aiModelsState]);
 
   const updateSetting = <K extends keyof Settings>(key: K, value: Settings[K]) => {
-    onSettingsChange({ ...settings, [key]: value });
+    applySettingsPatch({ [key]: value } as Pick<Settings, K>);
   };
 
   const changeAiAccessMode = (mode: AiAccessMode) => {
@@ -609,8 +633,7 @@ export function MainScreen({
         return;
       }
 
-      onSettingsChange({
-        ...settings,
+      applySettingsPatch({
         hotkey: nextHotkey.label,
         hotkeyCode: nextHotkey.code,
         hotkeyModifiers: nextHotkey.modifiers,
@@ -623,7 +646,7 @@ export function MainScreen({
     return () => {
       window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [isBindingHotkey, onSettingsChange, settings]);
+  }, [isBindingHotkey, applySettingsPatch]);
 
   useEffect(() => {
     if (activeTab !== "extra" && isBindingHotkey) {
@@ -795,15 +818,14 @@ export function MainScreen({
     (next: string[]) => {
       const uniqueNext = Array.from(new Set(next));
 
-      onSettingsChange({
-        ...settings,
-        ai: normalizeAiSettings({
-          ...settings.ai,
+      applySettingsPatch((current) => ({
+        ai: {
+          ...current.ai,
           officialModels: uniqueNext,
-        }),
-      });
+        },
+      }));
     },
-    [onSettingsChange, settings],
+    [applySettingsPatch],
   );
 
   const closeModelsPopover = useCallback(() => {
@@ -1058,7 +1080,7 @@ export function MainScreen({
       verifiedAt: aiTestState.verifiedAt,
     });
 
-    onSettingsChange({ ...settings, ai: nextAiSettings });
+    applySettingsPatch({ ai: nextAiSettings });
     setAiTestState({
       status: "saved",
       message: t("settings.ai.status.saved"),
@@ -1713,6 +1735,7 @@ export function MainScreen({
                 <ServerPicker
                   settings={settings}
                   onSettingsChange={onSettingsChange}
+                  onSettingsPatch={onSettingsPatch}
                   onLogout={onLogout}
                 />
               }

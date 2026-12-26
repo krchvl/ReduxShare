@@ -121,7 +121,9 @@ function createStorageArea(areaName: string): ChromeStorageArea {
   };
 }
 
-const runtimeSendMessage = vi.fn();
+const runtimeSendMessage = vi.fn((_message: unknown, callback?: (response: unknown) => void) => {
+  callback?.({ ok: false, error: "Unknown message type" });
+});
 const localStorageArea = createStorageArea("local");
 
 const onChangedApi = {

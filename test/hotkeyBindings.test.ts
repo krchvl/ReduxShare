@@ -283,6 +283,114 @@ describe("MainScreen hotkey binding", () => {
 
     expect(getHotkeyButton().getAttribute("aria-pressed")).toBe("false");
   });
+
+  it("preserves a newly bound hotkey when delayed AI autosave fires before rerender", async () => {
+    vi.useFakeTimers();
+    const initialSettings: Settings = {
+      ...DEFAULT_SETTINGS,
+      ai: {
+        ...DEFAULT_SETTINGS.ai,
+        accessMode: "custom",
+        provider: "google",
+        apiKey: "",
+        model: "gemini-2.5-flash",
+        connectionVerified: false,
+        verifiedAt: null,
+      },
+    };
+    const appliedPatches: Array<(current: Settings) => Settings> = [];
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+
+    act(() => {
+      root?.render(
+        createElement(
+          I18nProvider,
+          { language: "ru" },
+          createElement(MainScreen, {
+            settings: initialSettings,
+            updateState: DEFAULT_UPDATE_STATE,
+            isCheckingUpdates: false,
+            onSettingsChange: vi.fn(),
+            onSettingsPatch: (patch) => {
+              appliedPatches.push((current) => ({ ...current, ...patch }));
+            },
+            onCheckUpdates: () => {},
+            onResetSettings: () => {},
+            onLogout: () => {},
+          }),
+        ),
+      );
+    });
+
+    const originalSendMessage = chrome.runtime.sendMessage;
+    chrome.runtime.sendMessage = ((
+      message: { type?: string },
+      callback?: (response: unknown) => void,
+    ) => {
+      if (message?.type === "REDUXSHARE_TEST_AI_CONNECTION") {
+        callback?.({ ok: true, answer: "OK" });
+      }
+    }) as typeof chrome.runtime.sendMessage;
+
+    try {
+      clickTab("ИИ");
+      const apiKeyInput = container!.querySelector<HTMLInputElement>(".ai-input[type='password']");
+      expect(apiKeyInput).toBeInstanceOf(HTMLInputElement);
+
+      act(() => {
+        const valueSetter = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          "value",
+        )?.set;
+        valueSetter?.call(apiKeyInput, "sk-test-key");
+        apiKeyInput!.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+
+      const testButton = Array.from(container!.querySelectorAll<HTMLButtonElement>("button")).find(
+        (button) => button.textContent === "Проверить",
+      );
+      expect(testButton).toBeInstanceOf(HTMLButtonElement);
+
+      await act(async () => {
+        testButton!.click();
+        await Promise.resolve();
+      });
+
+      clickTab("Прочее");
+      startBinding();
+
+      act(() => {
+        window.dispatchEvent(keyEvent({ key: "K", code: "KeyK", ctrlKey: true }));
+      });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(500);
+      });
+
+      expect(appliedPatches).toHaveLength(2);
+      let current = initialSettings;
+      for (const apply of appliedPatches) {
+        current = apply(current);
+      }
+
+      expect({
+        hotkey: current.hotkey,
+        hotkeyCode: current.hotkeyCode,
+        hotkeyModifiers: current.hotkeyModifiers,
+      }).toEqual({
+        hotkey: "K",
+        hotkeyCode: "KeyK",
+        hotkeyModifiers: "ctrl",
+      });
+      expect(current.ai.apiKey).toBe("sk-test-key");
+      expect(current.ai.connectionVerified).toBe(true);
+    } finally {
+      chrome.runtime.sendMessage = originalSendMessage;
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("R-widget hotkey listener", () => {

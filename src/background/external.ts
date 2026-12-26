@@ -94,6 +94,7 @@ import {
   FETCH_QUIZ_PREVIEW_MESSAGE,
   GET_UPDATE_STATE_MESSAGE,
   LOGIN_MESSAGE,
+  PATCH_STORED_STATE_MESSAGE,
   PING_SERVER_MESSAGE,
   PRELOAD_QUIZ_QUESTIONS_MESSAGE,
   RECORD_QUIZ_PROGRESS_MESSAGE,
@@ -106,7 +107,11 @@ import {
   VOTE_ESSAY_EXAMPLE_MESSAGE,
 } from "../shared/messages";
 import { logReduxShareInfo, logReduxShareWarning } from "../logic/runtime";
-import { loadStoredState, patchStoredState as saveStoredStatePatch } from "../lib/storage";
+import {
+  loadStoredState,
+  patchStoredStateLocally as saveStoredStatePatch,
+  type StoredStatePatch,
+} from "../lib/storage";
 import { isAuthSessionForProvider, isOfficialAiAvailable } from "../lib/envConfig";
 import {
   ensureActivePocketBaseServer,
@@ -289,6 +294,40 @@ interface PreloadQuizQuestionsPayload {
 interface PreloadQuizQuestionsMessage {
   type: typeof PRELOAD_QUIZ_QUESTIONS_MESSAGE;
   payload: PreloadQuizQuestionsPayload;
+}
+
+interface PatchStoredStateMessage {
+  type: typeof PATCH_STORED_STATE_MESSAGE;
+  patch: StoredStatePatch;
+}
+
+const ALLOWED_STORED_STATE_PATCH_KEYS = new Set([
+  "authSession",
+  "settings",
+  "userProfile",
+  "guestMode",
+  "popupState",
+  "updateState",
+  "latestQuizAttemptContext",
+  "moodleDomain",
+]);
+
+function isPatchStoredStateMessage(message: unknown): message is PatchStoredStateMessage {
+  if (!message || typeof message !== "object") {
+    return false;
+  }
+
+  const candidate = message as { type?: unknown; patch?: unknown };
+
+  if (candidate.type !== PATCH_STORED_STATE_MESSAGE) {
+    return false;
+  }
+
+  if (!candidate.patch || typeof candidate.patch !== "object" || Array.isArray(candidate.patch)) {
+    return false;
+  }
+
+  return Object.keys(candidate.patch).every((key) => ALLOWED_STORED_STATE_PATCH_KEYS.has(key));
 }
 
 interface QuizPreviewQuestionResult {
@@ -1936,6 +1975,16 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
       .then(sendResponse)
       .catch((error) => {
         sendErrorResponse(error, sendResponse, "errors.attemptHistoryLoadFailed");
+      });
+
+    return true;
+  }
+
+  if (isPatchStoredStateMessage(message)) {
+    void saveStoredStatePatch(message.patch)
+      .then(() => sendResponse({ ok: true }))
+      .catch((error) => {
+        sendErrorResponse(error, sendResponse);
       });
 
     return true;
