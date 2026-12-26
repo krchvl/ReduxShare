@@ -310,11 +310,19 @@ export function attachAnswerHovercards(shadowRoot: ShadowRoot) {
     }
 
     const label = anchor.dataset.answerLabel ?? "";
-    hovercard.innerHTML =
-      (label
-        ? `<div class="flyout-hovercard__title">${escapeHtml(convertLatexTokensToSymbols(label))}</div>`
-        : "") +
-      lines.map((line) => `<div class="flyout-hovercard__line">${escapeHtml(line)}</div>`).join("");
+    hovercard.replaceChildren();
+    if (label) {
+      const title = document.createElement("div");
+      title.className = "flyout-hovercard__title";
+      title.textContent = convertLatexTokensToSymbols(label);
+      hovercard.append(title);
+    }
+    for (const line of lines) {
+      const lineElement = document.createElement("div");
+      lineElement.className = "flyout-hovercard__line";
+      lineElement.textContent = line;
+      hovercard.append(lineElement);
+    }
     hovercard.hidden = false;
 
     const originRect = origin.getBoundingClientRect();

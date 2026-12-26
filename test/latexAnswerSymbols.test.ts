@@ -17,6 +17,7 @@ const TEST_MODE_STUB = "__REDUXSHARE_TEST_MODE__";
 const QUESTION_ID = "900";
 const TEXT_QUESTION_ID = "901";
 const DDWTOS_QUESTION_ID = "902";
+const DDMARKER_QUESTION_ID = "903";
 
 const idleAiState = {
   status: "idle",
@@ -238,9 +239,24 @@ describe("LaTeX answer symbols", () => {
   it("treats fraction aliases and font wrappers like their base commands", () => {
     expect(convertLatexTokensToSymbols("\\dfrac{1}{2}")).toBe("1/2");
     expect(convertLatexTokensToSymbols("\\tfrac{3}{4}")).toBe("3/4");
+    expect(convertLatexTokensToSymbols("\\cfrac[l]{1}{2}")).toBe("1/2");
+    expect(convertLatexTokensToSymbols("\\cfrac[r]{a}{b}")).toBe("a/b");
     expect(convertLatexTokensToSymbols("\\mathbf{x \\lt y}")).toBe("x < y");
+    expect(convertLatexTokensToSymbols("\\mathsf{x \\gt 1}")).toBe("x > 1");
+    expect(convertLatexTokensToSymbols("\\mathtt{code \\lt 2}")).toBe("code < 2");
     expect(convertLatexTokensToSymbols("\\boldsymbol{\\alpha}")).toBe("α");
     expect(convertLatexTokensToSymbols("\\texttt{answer}")).toBe("answer");
+  });
+
+  it("bounds input length and nesting depth without overflowing the stack", () => {
+    const oversized = "\\frac{1}{2}".repeat(300);
+    expect(convertLatexTokensToSymbols(oversized)).toBe(oversized);
+
+    const deeplyNestedText = `${"\\text{".repeat(250)}x${"}".repeat(250)}`;
+    expect(() => convertLatexTokensToSymbols(deeplyNestedText)).not.toThrow();
+
+    const deeplyNestedFrac = `${"\\frac{".repeat(150)}1${"}{2}".repeat(150)}`;
+    expect(() => convertLatexTokensToSymbols(deeplyNestedFrac)).not.toThrow();
   });
 
   it("renders an escaped space and paired display math delimiters as plain text", () => {
@@ -431,14 +447,57 @@ describe("LaTeX answer symbols", () => {
     );
 
     const input = getInput("q901:1_response");
+    expect(input.value).toBe("");
+
     const tickMs = 25;
     const maxTicks = Math.ceil(65000 / tickMs);
+
+    for (let tick = 0; tick < maxTicks && input.value.length === 0; tick += 1) {
+      await vi.advanceTimersByTimeAsync(tickMs);
+    }
+
+    expect(input.value.length).toBeGreaterThan(0);
+    expect(input.value.length).toBeLessThan("x ≥ 5".length);
 
     for (let tick = 0; tick < maxTicks && input.value !== "x ≥ 5"; tick += 1) {
       await vi.advanceTimersByTimeAsync(tickMs);
     }
 
     expect(input.value).toBe("x ≥ 5");
+  });
+
+  it("converts TeX inside an existing ddmarker template markertext", async () => {
+    const state = baseStoredState();
+    const api = await setupPage(state);
+    document.body.innerHTML = `
+      <div id="question-903-1" class="que ddmarker deferredfeedback" data-questionid="${DDMARKER_QUESTION_ID}">
+        <div class="content">
+          <div class="formulation clearfix">
+            <div class="qtext">
+              <div class="ddarea"><div class="droparea"></div></div>
+            </div>
+            <div class="dd-original">
+              <span class="marker choice1"><span class="markertext">\\(x \\geq 5\\)</span></span>
+            </div>
+            <input type="hidden" id="q903_1_c1" class="choices choice1" name="q903:1_c1" value="" />
+          </div>
+        </div>
+      </div>`;
+    const questionNode = document.querySelector(".que") as Element;
+    api.setSourceAnswerData(
+      DDMARKER_QUESTION_ID,
+      "external",
+      slottedAnswerData([answerSlot(1, { suggestions: [exactSuggestion("100,200")] })]),
+    );
+
+    expect(api.scheduleAutoSelectAnswer(DDMARKER_QUESTION_ID, questionNode, state, true)).toBe(
+      true,
+    );
+
+    const placedMarkerText = questionNode.querySelector<HTMLElement>(
+      '.droparea [data-reduxshare-ddmarker-marker="true"][data-reduxshare-ddmarker-choice="1"] .markertext',
+    );
+    expect(placedMarkerText?.textContent).toBe("x ≥ 5");
   });
 
   it("writes the symbol into the drop zone label of a drag-and-drop text question", async () => {

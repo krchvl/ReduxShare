@@ -164,7 +164,14 @@ export function createDdmarkerVisualMarker(questionNode: Element, choiceIndex: n
   marker.removeAttribute("tabindex");
   marker.removeAttribute("draggable");
 
-  if (!marker.querySelector(".markertext")) {
+  const existingMarkerText = marker.querySelector(".markertext");
+
+  if (existingMarkerText) {
+    const rawText = existingMarkerText.textContent ?? "";
+    existingMarkerText.textContent = convertLatexTokensToSymbols(
+      rawText.trim() ? rawText : getDdmarkerChoiceLabel(questionNode, choiceIndex),
+    );
+  } else {
     const markerText = document.createElement("span");
     markerText.className = "markertext";
     markerText.textContent = convertLatexTokensToSymbols(

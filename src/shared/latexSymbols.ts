@@ -256,6 +256,9 @@ const SUPERSCRIPT_CHARACTERS: Record<string, string> = {
 
 const SUPERSCRIPT_PATTERN = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ]/g;
 
+const MAX_LATEX_INPUT_LENGTH = 2000;
+const MAX_LATEX_NESTING_DEPTH = 16;
+
 const TEXT_COMMANDS = new Set([
   "text",
   "mathrm",
@@ -264,6 +267,8 @@ const TEXT_COMMANDS = new Set([
   "mbox",
   "textbf",
   "textit",
+  "mathsf",
+  "mathtt",
   "textsf",
   "texttt",
   "textnormal",
@@ -372,7 +377,11 @@ function toRootPrefix(index: string): string {
   return `${toSuperscript(normalized)}√`;
 }
 
-function convertLatexString(value: string): string {
+function convertLatexString(value: string, depth = 0): string {
+  if (depth >= MAX_LATEX_NESTING_DEPTH) {
+    return value;
+  }
+
   let result = "";
   let index = 0;
 
@@ -418,11 +427,21 @@ function convertLatexString(value: string): string {
     const cursor = index + commandMatch[0].length;
 
     if (FRACTION_COMMANDS.has(name)) {
-      const numerator = readBalancedGroup(value, cursor);
+      let fractionStart = cursor;
+
+      if (name === "cfrac") {
+        const alignMatch = /^\s*\[[lcr]\]/.exec(value.slice(cursor));
+
+        if (alignMatch) {
+          fractionStart = cursor + alignMatch[0].length;
+        }
+      }
+
+      const numerator = readBalancedGroup(value, fractionStart);
       const denominator = numerator ? readBalancedGroup(value, numerator.end) : null;
 
       if (numerator && denominator) {
-        result += `${convertLatexString(numerator.content)}/${convertLatexString(denominator.content)}`;
+        result += `${convertLatexString(numerator.content, depth + 1)}/${convertLatexString(denominator.content, depth + 1)}`;
         index = denominator.end;
         continue;
       }
@@ -441,7 +460,7 @@ function convertLatexString(value: string): string {
       const radicand = readBalancedGroup(value, contentStart);
 
       if (radicand) {
-        const base = convertLatexString(radicand.content);
+        const base = convertLatexString(radicand.content, depth + 1);
         result += rootIndex ? `${toRootPrefix(rootIndex)}${base}` : `√${base}`;
         index = radicand.end;
         continue;
@@ -453,7 +472,7 @@ function convertLatexString(value: string): string {
 
       if (group) {
         const letter = group.content.trim();
-        result += BLACKBOARD_SYMBOLS[letter] ?? convertLatexString(group.content);
+        result += BLACKBOARD_SYMBOLS[letter] ?? convertLatexString(group.content, depth + 1);
         index = group.end;
         continue;
       }
@@ -463,7 +482,7 @@ function convertLatexString(value: string): string {
       const group = readBalancedGroup(value, cursor);
 
       if (group) {
-        result += convertLatexString(group.content);
+        result += convertLatexString(group.content, depth + 1);
         index = group.end;
         continue;
       }
@@ -493,13 +512,17 @@ function stripDisplayMathDelimiters(value: string) {
 }
 
 export function convertLatexTokensToSymbols(value: string): string {
+  if (value.length > MAX_LATEX_INPUT_LENGTH) {
+    return value;
+  }
+
   const source = stripDisplayMathDelimiters(value);
 
   if (!source.includes("\\") && !source.includes("^")) {
     return source;
   }
 
-  return convertLatexString(source);
+  return convertLatexString(source, 0);
 }
 
 export function flattenSuperscripts(value: string): string {
