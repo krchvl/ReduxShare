@@ -49,7 +49,17 @@ jobs:
             echo "::error::commit-msg hook accepted an invalid message"
             exit 1
           fi
+          printf "export const hookSmoke = 1;\n" > hook-smoke.mjs
+          git add hook-smoke.mjs
           .husky/pre-commit
+          printf "hookSmoke();\n" > hook-smoke.mjs
+          git add hook-smoke.mjs
+          if .husky/pre-commit; then
+            echo "::error::pre-commit hook passed although eslint fails on a staged file"
+            exit 1
+          fi
+          git reset --quiet --hard HEAD
+          rm -f hook-smoke.mjs
 
   commitlint:
     name: Commitlint
