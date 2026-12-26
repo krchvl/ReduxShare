@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  husky:
+    name: Husky
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Verify hooks are installed and work
+        run: |
+          hooks_path="$(git config core.hooksPath)"
+          if [ "$hooks_path" != ".husky/_" ]; then
+            echo "::error::core.hooksPath is '$hooks_path', expected '.husky/_'"
+            exit 1
+          fi
+          for hook in .husky/*; do
+            if [ -f "$hook" ] && [ ! -x "$hook" ]; then
+              echo "::error::$hook is not executable"
+              exit 1
+            fi
+          done
+          printf "chore(ci): hook smoke test\n" > "$RUNNER_TEMP/message"
+          .husky/commit-msg "$RUNNER_TEMP/message"
+          printf "not a conventional commit\n" > "$RUNNER_TEMP/message"
+          if .husky/commit-msg "$RUNNER_TEMP/message"; then
+            echo "::error::commit-msg hook accepted an invalid message"
+            exit 1
+          fi
+          .husky/pre-commit
+
+  commitlint:
+    name: Commitlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Lint commit messages
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            from="${{ github.event.pull_request.base.sha }}"
+            to="${{ github.event.pull_request.head.sha }}"
+          else
+            from="${{ github.event.before }}"
+            to="${{ github.event.after }}"
+          fi
+          count="$(git rev-list --count "$from..$to")"
+          if [ "$count" = "0" ]; then
+            echo "No commits in $from..$to to lint"
+            exit 0
+          fi
+          npx --no -- commitlint --from "$from" --to "$to" --verbose
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
