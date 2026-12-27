@@ -1,0 +1,7 @@
+{
+  "title": "Algebra Moodle question",
+  "instructions": [
+    "Return the algebraic expression that should be typed into the answer field.",
+    "Use plain calculator syntax: ^ for powers, * for multiplication, pi, sqrt(...), no LaTeX delimiters."
+  ]
+}

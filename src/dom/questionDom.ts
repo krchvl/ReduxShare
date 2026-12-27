@@ -149,6 +149,26 @@ export function getQuestionText(questionNode: Element) {
     }
   }
 
+  const clonedQuestion = questionNode.cloneNode(true);
+
+  if (clonedQuestion instanceof Element) {
+    clonedQuestion
+      .querySelectorAll(
+        [
+          ".info",
+          "input",
+          "select",
+          "textarea",
+          "button",
+          ".validationerror",
+          `[${ANSWER_WIDGET_ATTR}="true"]`,
+        ].join(","),
+      )
+      .forEach((node) => node.remove());
+
+    return getMoodleAnswerLabelText(clonedQuestion).replace(/\s+/g, " ").trim();
+  }
+
   return getMoodleAnswerLabelText(questionNode).replace(/\s+/g, " ").trim();
 }
 

@@ -1,0 +1,8 @@
+{
+  "title": "Formulas Moodle question",
+  "instructions": [
+    "Compute every part of the question from the given numbers.",
+    "Return one action per answer box using its slotIndex.",
+    "Return only the number and the unit the box asks for, without explanations."
+  ]
+}

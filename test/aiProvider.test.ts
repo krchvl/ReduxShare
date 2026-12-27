@@ -460,6 +460,24 @@ describe("AI answer prompt", () => {
     expect(prompt).toContain("Respond in the following language");
     expect(prompt).toContain("Russian");
   });
+
+  it("uses the plugin prompt profile for STACK, Formulas and Algebra questions", () => {
+    const stackPrompt = buildQuizAnswerPrompt({ ...answerPayload, questionType: "stack" });
+    const formulasPrompt = buildQuizAnswerPrompt({ ...answerPayload, questionType: "formulas" });
+    const algebraPrompt = buildQuizAnswerPrompt({ ...answerPayload, questionType: "algebra" });
+    const varnumericPrompt = buildQuizAnswerPrompt({
+      ...answerPayload,
+      questionType: "varnumeric",
+    });
+
+    expect(stackPrompt).toContain("Question prompt profile: STACK Moodle question");
+    expect(stackPrompt).toContain("Write answers in STACK input syntax");
+    expect(formulasPrompt).toContain("Question prompt profile: Formulas Moodle question");
+    expect(formulasPrompt).toContain("Return one action per answer box");
+    expect(algebraPrompt).toContain("Question prompt profile: Algebra Moodle question");
+    expect(algebraPrompt).toContain("plain calculator syntax");
+    expect(varnumericPrompt).toContain("Question prompt profile: Numerical Moodle question");
+  });
 });
 
 function officialSession(token: string): AuthSession {

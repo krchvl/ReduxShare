@@ -22,6 +22,8 @@ import {
   getSecondQuestionClass,
   isMatchingQuestionNode,
   isMatchingQuestionTypeName,
+  isSupportedWidgetQuestionType,
+  isSymbolicAnswerQuestionNode,
 } from "../../dom/questionTypes";
 import {
   aiAnswerStatesByQuestionKey,
@@ -194,6 +196,7 @@ export function applyAiSelectAnswers(
 
 export function applyAiTextAnswers(questionNode: Element, actions: AiAnswerAction[]) {
   const inputs = getTextAnswerInputs(questionNode);
+  const convertLatex = !isSymbolicAnswerQuestionNode(questionNode);
   let changed = false;
 
   inputs.forEach((input, index) => {
@@ -201,7 +204,7 @@ export function applyAiTextAnswers(questionNode: Element, actions: AiAnswerActio
     const label = action ? getAiActionLabel(action) : "";
 
     if (label) {
-      changed = setTextAnswerValue(input, label) || changed;
+      changed = setTextAnswerValue(input, label, { convertLatex }) || changed;
     }
   });
 
@@ -386,6 +389,14 @@ export function applyAiAnswerForQuestion(questionNode: Element, state: AiAnswerS
 
   if (questionType && CHOICE_QUESTION_TYPES.has(questionType)) {
     return applyAiChoiceAnswers(questionNode, actions);
+  }
+
+  if (
+    questionType &&
+    !isSupportedWidgetQuestionType(questionNode) &&
+    getTextAnswerInputs(questionNode).length > 0
+  ) {
+    return applyAiTextAnswers(questionNode, actions);
   }
 
   return state.answer ? selectAnswerByLabel(questionNode, state.answer) : false;

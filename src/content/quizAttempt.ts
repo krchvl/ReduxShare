@@ -79,6 +79,8 @@ import {
   isMatchingQuestionTypeName,
   isOrderingQuestionType,
   isSelectableQuestionType,
+  isSupportedWidgetQuestionType,
+  isSymbolicAnswerQuestionNode,
   isTextInputQuestionType,
 } from "../dom/questionTypes";
 import {
@@ -142,6 +144,7 @@ import {
   getSelectableAnswerControls,
   getTextAnswerInputs,
   getVariantCountsForQuestion,
+  hasEditableAnswerControls,
   hasSourceAnswerData,
   isMultiAnswerMultichoiceQuestion,
   isUnsupportedDragDropQuestionType,
@@ -675,7 +678,11 @@ function selectAnswerByLabelForTrigger(
   const questionType = getSupportedAutoSelectQuestionType(questionNode);
 
   if (!questionType) {
-    return false;
+    if (isSupportedWidgetQuestionType(questionNode)) {
+      return false;
+    }
+
+    return applyAnswerToQuestionControls(trigger, questionNode, label);
   }
 
   if (questionType === "ordering") {
@@ -727,6 +734,14 @@ function selectAnswerByLabelForTrigger(
     }
   }
 
+  return applyAnswerToQuestionControls(trigger, questionNode, label);
+}
+
+function applyAnswerToQuestionControls(
+  trigger: HTMLButtonElement,
+  questionNode: Element,
+  label: string,
+) {
   const select = findSelectForTrigger(trigger);
 
   if (select) {
@@ -740,7 +755,9 @@ function selectAnswerByLabelForTrigger(
   const textInput = findTextInputForTrigger(trigger);
 
   if (textInput) {
-    return setTextAnswerValue(textInput, label);
+    return setTextAnswerValue(textInput, label, {
+      convertLatex: !isSymbolicAnswerQuestionNode(questionNode),
+    });
   }
 
   return selectAnswerByLabel(questionNode, label);
@@ -1954,6 +1971,10 @@ function shouldMountAnswerWidgetForQuestion(entry: AnswerEntry) {
     return true;
   }
 
+  if (questionType !== null && hasEditableAnswerControls(entry.questionNode)) {
+    return true;
+  }
+
   return hasSourceAnswerData(getAnswerDataForQuestion(entry.questionId));
 }
 
@@ -2474,6 +2495,8 @@ function mountAnswerWidgetsForEntry(entry: AnswerEntry) {
     return;
   }
 
+  const isPluginQuestion = !isSupportedWidgetQuestionType(questionNode);
+
   if (isOrderingQuestionType(questionNode)) {
     mountOrderingAnswerWidgets(entry);
     return;
@@ -2499,7 +2522,10 @@ function mountAnswerWidgetsForEntry(entry: AnswerEntry) {
     return;
   }
 
-  if (isTextInputQuestionType(questionNode)) {
+  if (
+    isTextInputQuestionType(questionNode) ||
+    (isPluginQuestion && getTextAnswerInputs(questionNode).length > 0)
+  ) {
     mountTextAnswerWidgets(entry);
     return;
   }

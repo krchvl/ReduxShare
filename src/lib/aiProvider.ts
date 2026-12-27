@@ -17,10 +17,12 @@ import {
 import calculatedPrompt from "../aiPrompts/calculated.json";
 import calculatedMultiPrompt from "../aiPrompts/calculatedmulti.json";
 import calculatedSimplePrompt from "../aiPrompts/calculatedsimple.json";
+import algebraPrompt from "../aiPrompts/algebra.json";
 import defaultPrompt from "../aiPrompts/default.json";
 import ddwtosPrompt from "../aiPrompts/ddwtos.json";
 import essayPrompt from "../aiPrompts/essay.json";
 import explainPrompt from "../aiPrompts/explain.json";
+import formulasPrompt from "../aiPrompts/formulas.json";
 import gapselectPrompt from "../aiPrompts/gapselect.json";
 import matchPrompt from "../aiPrompts/match.json";
 import multichoicePrompt from "../aiPrompts/multichoice.json";
@@ -28,6 +30,7 @@ import multianswerPrompt from "../aiPrompts/multianswer.json";
 import numericalPrompt from "../aiPrompts/numerical.json";
 import orderingPrompt from "../aiPrompts/ordering.json";
 import shortanswerPrompt from "../aiPrompts/shortanswer.json";
+import stackPrompt from "../aiPrompts/stack.json";
 import truefalsePrompt from "../aiPrompts/truefalse.json";
 import type {
   AiAnswerAction,
@@ -157,6 +160,11 @@ const PROMPTS_BY_QUESTION_TYPE: Record<string, PromptConfig> = {
   numerical: numericalPrompt,
   calculated: calculatedPrompt,
   calculatedsimple: calculatedSimplePrompt,
+  stack: stackPrompt,
+  formulas: formulasPrompt,
+  algebra: algebraPrompt,
+  varnumeric: numericalPrompt,
+  varnumericset: numericalPrompt,
   gapselect: gapselectPrompt,
   match: matchPrompt,
   multianswer: multianswerPrompt,
