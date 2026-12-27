@@ -799,96 +799,107 @@ function renderAnswerMenuPanels(
   `;
 }
 
-export function getAnswerTriggerMarkup() {
-  return `
-    <style>
-      :host {
-        all: initial;
-        --reduxshare-accent: ${DEFAULT_ACCENT_COLOR};
-        display: block;
-        position: relative;
-        width: max-content;
-        max-width: 100%;
-        margin-top: 10px;
-        font-family: Inter, Arial, sans-serif;
-        z-index: auto;
-      }
+const ANSWER_TRIGGER_STYLES = `
+  :host {
+    all: initial;
+    --reduxshare-accent: ${DEFAULT_ACCENT_COLOR};
+    display: block;
+    position: relative;
+    width: max-content;
+    max-width: 100%;
+    margin-top: 10px;
+    font-family: Inter, Arial, sans-serif;
+    z-index: auto;
+  }
 
-      :host([data-reduxshare-inline-widget="true"]) {
-        display: inline-flex;
-        width: auto;
-        margin: 0 0 0 8px;
-        vertical-align: middle;
-      }
+  :host([data-reduxshare-inline-widget="true"]) {
+    display: inline-flex;
+    width: auto;
+    margin: 0 0 0 8px;
+    vertical-align: middle;
+  }
 
-      * {
-        box-sizing: border-box;
-      }
+  * {
+    box-sizing: border-box;
+  }
 
-      .widget {
-        position: relative;
-        display: inline-flex;
-        align-items: flex-start;
-      }
+  .widget {
+    position: relative;
+    display: inline-flex;
+    align-items: flex-start;
+  }
 
-      .trigger {
-        all: unset;
-        display: inline-flex;
-        min-width: 20px;
-        height: 22px;
-        align-items: center;
-        justify-content: center;
-        color: var(--reduxshare-accent);
-        cursor: pointer;
-        font-family: Inter, Arial, sans-serif;
-        font-size: 18px;
-        font-weight: 800;
-        line-height: 22px;
-        -webkit-text-stroke: 0.8px #000000;
-        paint-order: stroke fill;
-        text-shadow:
-          -1px 0 #000000,
-          0 1px #000000,
-          1px 0 #000000,
-          0 -1px #000000;
-        transition:
-          filter 160ms ease,
-          transform 160ms ease;
-        user-select: none;
-      }
+  .trigger {
+    all: unset;
+    display: inline-flex;
+    min-width: 20px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+    color: var(--reduxshare-accent);
+    cursor: pointer;
+    font-family: Inter, Arial, sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 22px;
+    -webkit-text-stroke: 0.8px #000000;
+    paint-order: stroke fill;
+    text-shadow:
+      -1px 0 #000000,
+      0 1px #000000,
+      1px 0 #000000,
+      0 -1px #000000;
+    transition:
+      filter 160ms ease,
+      transform 160ms ease;
+    user-select: none;
+  }
 
-      .trigger:hover,
-      .trigger:focus-visible {
-        filter: brightness(1.2);
-        outline: 0;
-        transform: translateY(-1px);
-      }
+  .trigger:hover,
+  .trigger:focus-visible {
+    filter: brightness(1.2);
+    outline: 0;
+    transform: translateY(-1px);
+  }
 
-      .delay-progress {
-        position: absolute;
-        right: 0;
-        bottom: -9px;
-        left: 0;
-        height: 5px;
-        border-radius: 3px;
-        background: rgba(0, 0, 0, 0.38);
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
-        overflow: hidden;
-        pointer-events: none;
-      }
+  .delay-progress {
+    position: absolute;
+    right: 0;
+    bottom: -9px;
+    left: 0;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.38);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+    overflow: hidden;
+    pointer-events: none;
+  }
 
-      .delay-progress-fill {
-        width: 0%;
-        height: 100%;
-        background: var(--reduxshare-accent);
-        transition: width 120ms linear;
-      }
-    </style>
+  .delay-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: var(--reduxshare-accent);
+    transition: width 120ms linear;
+  }
+`;
 
-    <div class="widget">
-      <button class="trigger" type="button" aria-label="ReduxShare" aria-haspopup="menu" aria-expanded="false">R</button>
-    </div>
-  `;
+export function renderAnswerTrigger(shadowRoot: ShadowRoot) {
+  const style = document.createElement("style");
+  style.textContent = ANSWER_TRIGGER_STYLES;
+
+  const widget = document.createElement("div");
+  widget.className = "widget";
+
+  const trigger = document.createElement("button");
+  trigger.className = "trigger";
+  trigger.type = "button";
+  trigger.setAttribute("aria-label", "ReduxShare");
+  trigger.setAttribute("aria-haspopup", "menu");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.textContent = "R";
+
+  widget.append(trigger);
+  shadowRoot.append(style, widget);
 }
 
 const ANSWER_DELAY_PROGRESS_CLASS = "delay-progress";

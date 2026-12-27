@@ -16,10 +16,14 @@ const totalQuestions = 10;
 const navigation = document.createElement("nav");
 navigation.id = "mod_quiz_navblock";
 navigation.style.display = "none";
-navigation.innerHTML = Array.from({ length: totalQuestions }, (_, index) => {
+for (let index = 0; index < totalQuestions; index += 1) {
   const questionNumber = index + 1;
-  return `<a class="qnbutton${index === 0 ? " thispage" : ""}" title="Question ${questionNumber} - Not yet answered">${questionNumber}</a>`;
-}).join("");
+  const button = document.createElement("a");
+  button.className = index === 0 ? "qnbutton thispage" : "qnbutton";
+  button.title = `Question ${questionNumber} - Not yet answered`;
+  button.textContent = String(questionNumber);
+  navigation.append(button);
+}
 document.body.append(navigation);
 const timer = document.createElement("span");
 timer.id = "quiz-time-left";

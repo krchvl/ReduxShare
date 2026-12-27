@@ -44,7 +44,7 @@ import {
   attachAnswerHovercards,
   createIdleAiAnswerState,
   getAnswerMenuMarkup,
-  getAnswerTriggerMarkup,
+  renderAnswerTrigger,
   isAiSettingsSaved,
   renderAiAnswerFlyout,
   renderAiExplanationFlyout,
@@ -1758,7 +1758,7 @@ function createAnswerWidgetHost(
 
   host.style.setProperty("--reduxshare-accent", accentColor);
   applyContentColorSchemeToHost(host);
-  shadowRoot.innerHTML = getAnswerTriggerMarkup();
+  renderAnswerTrigger(shadowRoot);
   answerWidgetStates.set(host, {
     questionId,
     variantCounts,
