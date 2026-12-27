@@ -41,7 +41,7 @@ import {
   attachAnswerHovercards,
   createIdleAiAnswerState,
   getAnswerMenuMarkup,
-  getAnswerTriggerMarkup,
+  renderAnswerTrigger,
   isAiSettingsSaved,
   renderAiAnswerFlyout,
   renderAiExplanationFlyout,
@@ -1861,7 +1861,7 @@ function createAnswerWidgetHost(
   }
 
   applyContentThemeToHost(host);
-  shadowRoot.innerHTML = getAnswerTriggerMarkup();
+  renderAnswerTrigger(shadowRoot);
   answerWidgetStates.set(host, {
     questionId,
     variantCounts,

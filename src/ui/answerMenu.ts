@@ -815,9 +815,7 @@ function renderAnswerMenuPanels(
   `;
 }
 
-export function getAnswerTriggerMarkup() {
-  return `
-    <style>
+const ANSWER_TRIGGER_STYLES = `
       :host {
         all: initial;
         ${CONTENT_THEME_HOST_DEFAULTS}
@@ -949,12 +947,25 @@ export function getAnswerTriggerMarkup() {
       :host([data-theme="light"]) .delay-progress__seconds {
         color: #4e5563;
       }
-    </style>
+`;
 
-    <div class="widget">
-      <button class="trigger" type="button" aria-label="ReduxShare" aria-haspopup="menu" aria-expanded="false">R</button>
-    </div>
-  `;
+export function renderAnswerTrigger(shadowRoot: ShadowRoot) {
+  const style = document.createElement("style");
+  style.textContent = ANSWER_TRIGGER_STYLES;
+
+  const widget = document.createElement("div");
+  widget.className = "widget";
+
+  const trigger = document.createElement("button");
+  trigger.className = "trigger";
+  trigger.type = "button";
+  trigger.setAttribute("aria-label", "ReduxShare");
+  trigger.setAttribute("aria-haspopup", "menu");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.textContent = "R";
+
+  widget.append(trigger);
+  shadowRoot.append(style, widget);
 }
 
 const ANSWER_DELAY_PROGRESS_CLASS = "delay-progress";
