@@ -807,6 +807,7 @@ button:focus-visible {
 .help-hint__popover {
   z-index: 1000;
   box-sizing: border-box;
+  max-width: calc(100vw - 24px);
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -837,16 +838,37 @@ button:focus-visible {
   display: block;
   width: 100%;
   max-height: 180px;
-  object-fit: cover;
+  aspect-ratio: 16 / 9;
   margin-bottom: 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
+  overflow: hidden;
+}
+
+.help-hint__media video,
+.help-hint__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.help-hint__media img {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .help-hint__popover {
     transition: none;
     transform: none;
+  }
+
+  .help-hint__media video {
+    display: none;
+  }
+
+  .help-hint__media img {
+    display: block;
   }
 }
 

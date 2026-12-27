@@ -109,19 +109,31 @@ export function HelpHint({ text, media, poster, label }: HelpHintProps) {
       return;
     }
 
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+    const width = Math.max(0, Math.min(POPOVER_WIDTH, viewportWidth - POPOVER_EDGE_PADDING * 2));
+    const maxLeft = Math.max(POPOVER_EDGE_PADDING, viewportWidth - width - POPOVER_EDGE_PADDING);
+    const rightLeft = anchor.x + CURSOR_GAP;
+    const leftLeft = anchor.x - CURSOR_GAP - width;
+    const preferredLeft =
+      rightLeft + width <= viewportWidth - POPOVER_EDGE_PADDING ? rightLeft : leftLeft;
+    const left = Math.min(maxLeft, Math.max(POPOVER_EDGE_PADDING, preferredLeft));
     const height = popoverRef.current?.offsetHeight ?? 0;
-    const right = anchor.x + CURSOR_GAP + POPOVER_WIDTH;
-    const fitsRight = right <= window.innerWidth - POPOVER_EDGE_PADDING;
-    const left = fitsRight
-      ? anchor.x + CURSOR_GAP
-      : Math.max(POPOVER_EDGE_PADDING, anchor.x - CURSOR_GAP - POPOVER_WIDTH);
+    const maxTop = Math.max(POPOVER_EDGE_PADDING, viewportHeight - height - POPOVER_EDGE_PADDING);
     const belowTop = anchor.y + CURSOR_GAP;
-    const top =
-      height > 0 && belowTop + height <= window.innerHeight - POPOVER_EDGE_PADDING
-        ? belowTop
-        : Math.max(POPOVER_EDGE_PADDING, anchor.y - height - CURSOR_GAP);
+    const aboveTop = anchor.y - height - CURSOR_GAP;
+    const preferredTop =
+      belowTop + height <= viewportHeight - POPOVER_EDGE_PADDING ? belowTop : aboveTop;
+    const top = Math.min(maxTop, Math.max(POPOVER_EDGE_PADDING, preferredTop));
 
-    setPopoverStyle({ position: "fixed", top, left, width: POPOVER_WIDTH });
+    setPopoverStyle({
+      position: "fixed",
+      top,
+      left,
+      width,
+      maxHeight: Math.max(0, viewportHeight - POPOVER_EDGE_PADDING * 2),
+      overflowY: "auto",
+    });
   }, [isOpen, anchor]);
 
   useEffect(() => {
