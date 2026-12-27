@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ReduxShare · Help hint preview</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #10141a;
+        color: #f1f4f8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+      }
+
+      main {
+        width: min(100%, 1120px);
+        margin: 0 auto;
+        padding: 32px 24px 48px;
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 0 0 22px;
+        border-bottom: 1px solid #303944;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 650;
+      }
+
+      header span {
+        color: #a3afbc;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding-top: 20px;
+      }
+
+      figure {
+        min-width: 0;
+        margin: 0;
+        padding: 12px;
+        border: 1px solid #303944;
+        border-radius: 8px;
+        background: #171d24;
+      }
+
+      img,
+      video {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: contain;
+        border: 1px solid #384452;
+        border-radius: 6px;
+        background: #151922;
+      }
+
+      figcaption {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 10px 2px 0;
+      }
+
+      figcaption strong {
+        font-size: 14px;
+        font-weight: 550;
+      }
+
+      figcaption span {
+        color: #9ba7b6;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      @media (max-width: 640px) {
+        main {
+          padding: 22px 14px 32px;
+        }
+
+        header {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 7px;
+        }
+
+        .gallery {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>ReduxShare · Подсказки настроек</h1>
+        <span>4 анимации · 4 секунды · 30 кадров/с · без звука</span>
+      </header>
+      <section class="gallery" aria-label="Предпросмотр видео-подсказок">
+        <figure>
+          <video autoplay loop muted playsinline poster="/src/assets/help/autoselectAvg.webp" aria-label="Анимация настройки времени автоответа">
+            <source src="/src/assets/help/autoselectAvg.webm" type="video/webm" />
+          </video>
+          <figcaption><strong>Время автоответа</strong><span>autoselectAvg.webm</span></figcaption>
+        </figure>
+        <figure>
+          <video autoplay loop muted playsinline poster="/src/assets/help/human.webp" aria-label="Анимация настроек гуманизации">
+            <source src="/src/assets/help/human.webm" type="video/webm" />
+          </video>
+          <figcaption><strong>Гуманизация</strong><span>human.webm</span></figcaption>
+        </figure>
+        <figure>
+          <video autoplay loop muted playsinline poster="/src/assets/help/attemptStatusPanel.webp" aria-label="Анимация панели статуса попытки">
+            <source src="/src/assets/help/attemptStatusPanel.webm" type="video/webm" />
+          </video>
+          <figcaption><strong>Панель попытки</strong><span>attemptStatusPanel.webm</span></figcaption>
+        </figure>
+        <figure>
+          <video autoplay loop muted playsinline poster="/src/assets/help/hotkey.webp" aria-label="Анимация переключения R горячей клавишей">
+            <source src="/src/assets/help/hotkey.webm" type="video/webm" />
+          </video>
+          <figcaption><strong>Горячая клавиша</strong><span>hotkey.webm</span></figcaption>
+        </figure>
+      </section>
+    </main>
+  </body>
+</html>

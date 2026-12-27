@@ -19,10 +19,11 @@ const UNMOUNT_DELAY_MS = ANIMATION_MS + 20;
 interface HelpHintProps {
   text: string;
   media?: string;
+  poster?: string;
   label: string;
 }
 
-export function HelpHint({ text, media, label }: HelpHintProps) {
+export function HelpHint({ text, media, poster, label }: HelpHintProps) {
   const popoverId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
@@ -203,12 +204,12 @@ export function HelpHint({ text, media, label }: HelpHintProps) {
             }}
           >
             {media && (
-              <img
-                className="help-hint__media"
-                src={media}
-                alt=""
-                onLoad={() => setAnchor((current) => (current ? { ...current } : current))}
-              />
+              <div className="help-hint__media">
+                <video autoPlay loop muted playsInline preload="metadata" poster={poster}>
+                  <source src={media} type="video/webm" />
+                </video>
+                {poster && <img className="help-hint__poster" src={poster} alt="" />}
+              </div>
             )}
             <p>{text}</p>
           </div>,

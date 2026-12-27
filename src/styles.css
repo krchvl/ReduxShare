@@ -815,7 +815,9 @@ button:focus-visible {
   pointer-events: auto;
   opacity: 0;
   transform: translateX(-6px);
-  transition: opacity 160ms ease, transform 160ms ease;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
 }
 
 .help-hint__popover--visible {
