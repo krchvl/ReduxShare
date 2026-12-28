@@ -79,6 +79,8 @@ import {
   isMatchingQuestionTypeName,
   isOrderingQuestionType,
   isSelectableQuestionType,
+  isSupportedWidgetQuestionType,
+  isSymbolicAnswerQuestionNode,
   isTextInputQuestionType,
 } from "../dom/questionTypes";
 import {
@@ -142,6 +144,7 @@ import {
   getSelectableAnswerControls,
   getTextAnswerInputs,
   getVariantCountsForQuestion,
+  hasEditableAnswerControls,
   hasSourceAnswerData,
   isMultiAnswerMultichoiceQuestion,
   isUnsupportedDragDropQuestionType,
@@ -675,7 +678,11 @@ function selectAnswerByLabelForTrigger(
   const questionType = getSupportedAutoSelectQuestionType(questionNode);
 
   if (!questionType) {
-    return false;
+    if (isSupportedWidgetQuestionType(questionNode)) {
+      return false;
+    }
+
+    return applyAnswerToQuestionControls(trigger, questionNode, label);
   }
 
   if (questionType === "ordering") {
@@ -727,6 +734,14 @@ function selectAnswerByLabelForTrigger(
     }
   }
 
+  return applyAnswerToQuestionControls(trigger, questionNode, label);
+}
+
+function applyAnswerToQuestionControls(
+  trigger: HTMLButtonElement,
+  questionNode: Element,
+  label: string,
+) {
   const select = findSelectForTrigger(trigger);
 
   if (select) {
@@ -740,7 +755,9 @@ function selectAnswerByLabelForTrigger(
   const textInput = findTextInputForTrigger(trigger);
 
   if (textInput) {
-    return setTextAnswerValue(textInput, label);
+    return setTextAnswerValue(textInput, label, {
+      convertLatex: !isSymbolicAnswerQuestionNode(questionNode),
+    });
   }
 
   return selectAnswerByLabel(questionNode, label);
@@ -1954,6 +1971,10 @@ function shouldMountAnswerWidgetForQuestion(entry: AnswerEntry) {
     return true;
   }
 
+  if (questionType !== null && hasEditableAnswerControls(entry.questionNode)) {
+    return true;
+  }
+
   return hasSourceAnswerData(getAnswerDataForQuestion(entry.questionId));
 }
 
@@ -2456,77 +2477,90 @@ function mountCompoundAnswerWidgets(entry: AnswerEntry) {
 
 function mountAnswerWidgets() {
   for (const entry of getAnswerEntries()) {
-    const { answerNode, questionId, questionNode } = entry;
-
-    removeShadowlessAnswerWidgetHosts(questionNode);
-
-    if (!shouldMountAnswerWidgetForQuestion(entry)) {
-      removeAnswerWidgetsFromQuestion(questionNode);
-      continue;
+    try {
+      mountAnswerWidgetsForEntry(entry);
+    } catch (error) {
+      logReduxShareWarning("ReduxShare: answer widget mount failed", error);
     }
-
-    if (isOrderingQuestionType(questionNode)) {
-      mountOrderingAnswerWidgets(entry);
-      continue;
-    }
-
-    if (isDragTextQuestionType(questionNode)) {
-      mountDdwtosAnswerWidgets(entry);
-      continue;
-    }
-
-    if (isDragMarkerQuestionType(questionNode)) {
-      mountDdmarkerAnswerWidgets(entry);
-      continue;
-    }
-
-    if (isDragImageOrTextQuestionType(questionNode)) {
-      mountDdimageOrTextAnswerWidgets(entry);
-      continue;
-    }
-
-    if (isCompoundQuestionType(questionNode)) {
-      mountCompoundAnswerWidgets(entry);
-      continue;
-    }
-
-    if (isTextInputQuestionType(questionNode)) {
-      mountTextAnswerWidgets(entry);
-      continue;
-    }
-
-    if (isSelectableQuestionType(questionNode)) {
-      mountGapSelectAnswerWidgets(entry);
-      continue;
-    }
-
-    if (isMultiAnswerMultichoiceQuestion(questionNode)) {
-      mountMultiChoiceAnswerWidgets(entry);
-      continue;
-    }
-
-    const existingHost = answerNode.querySelector(`[${ANSWER_WIDGET_ATTR}="true"]`);
-
-    if (existingHost instanceof HTMLElement) {
-      applyContentThemeToHost(existingHost);
-      existingHost.hidden = !answerWidgetsVisible;
-      answerWidgetStates.set(existingHost, {
-        questionId,
-        variantCounts: getVariantCountsForQuestion(questionId),
-        answerData: getAnswerDataForQuestion(questionId),
-        slotIndex: null,
-      });
-      continue;
-    }
-
-    const host = createAnswerWidgetHost(
-      questionId,
-      getVariantCountsForQuestion(questionId),
-      getAnswerDataForQuestion(questionId),
-    );
-    host.hidden = !answerWidgetsVisible;
-    answerNode.append(host);
   }
+}
+
+function mountAnswerWidgetsForEntry(entry: AnswerEntry) {
+  const { answerNode, questionId, questionNode } = entry;
+
+  removeShadowlessAnswerWidgetHosts(questionNode);
+
+  if (!shouldMountAnswerWidgetForQuestion(entry)) {
+    removeAnswerWidgetsFromQuestion(questionNode);
+    return;
+  }
+
+  const isPluginQuestion = !isSupportedWidgetQuestionType(questionNode);
+
+  if (isOrderingQuestionType(questionNode)) {
+    mountOrderingAnswerWidgets(entry);
+    return;
+  }
+
+  if (isDragTextQuestionType(questionNode)) {
+    mountDdwtosAnswerWidgets(entry);
+    return;
+  }
+
+  if (isDragMarkerQuestionType(questionNode)) {
+    mountDdmarkerAnswerWidgets(entry);
+    return;
+  }
+
+  if (isDragImageOrTextQuestionType(questionNode)) {
+    mountDdimageOrTextAnswerWidgets(entry);
+    return;
+  }
+
+  if (isCompoundQuestionType(questionNode)) {
+    mountCompoundAnswerWidgets(entry);
+    return;
+  }
+
+  if (
+    isTextInputQuestionType(questionNode) ||
+    (isPluginQuestion && getTextAnswerInputs(questionNode).length > 0)
+  ) {
+    mountTextAnswerWidgets(entry);
+    return;
+  }
+
+  if (isSelectableQuestionType(questionNode)) {
+    mountGapSelectAnswerWidgets(entry);
+    return;
+  }
+
+  if (isMultiAnswerMultichoiceQuestion(questionNode)) {
+    mountMultiChoiceAnswerWidgets(entry);
+    return;
+  }
+
+  const existingHost = answerNode.querySelector(`[${ANSWER_WIDGET_ATTR}="true"]`);
+
+  if (existingHost instanceof HTMLElement) {
+    applyContentThemeToHost(existingHost);
+    existingHost.hidden = !answerWidgetsVisible;
+    answerWidgetStates.set(existingHost, {
+      questionId,
+      variantCounts: getVariantCountsForQuestion(questionId),
+      answerData: getAnswerDataForQuestion(questionId),
+      slotIndex: null,
+    });
+    return;
+  }
+
+  const host = createAnswerWidgetHost(
+    questionId,
+    getVariantCountsForQuestion(questionId),
+    getAnswerDataForQuestion(questionId),
+  );
+  host.hidden = !answerWidgetsVisible;
+  answerNode.append(host);
 }
 
 function removeAnswerWidgets() {
@@ -2925,18 +2959,25 @@ async function initializeQuizAttemptFeatures() {
   }
 
   if (!context) {
-    const bareContext = createBareQuizAttemptContext();
-    await saveQuizAttemptContext(bareContext);
+    await trySaveQuizAttemptContext(createBareQuizAttemptContext());
     mountAnswerWidgets();
     logReduxShareInfo("ReduxShare: quiz attempt page detected, metadata not found");
     return;
   }
 
-  await saveQuizAttemptContext(context);
+  await trySaveQuizAttemptContext(context);
   mountAnswerWidgets();
   logReduxShareInfo("ReduxShare: quiz metadata detected");
   await loadQuizAnswers(context);
   void resumeAutoPassOnAttemptPage();
+}
+
+async function trySaveQuizAttemptContext(context: QuizAttemptContext) {
+  try {
+    await saveQuizAttemptContext(context);
+  } catch (error) {
+    logReduxShareWarning("ReduxShare: quiz context save failed", error);
+  }
 }
 
 async function initializeQuizSummaryTracking() {

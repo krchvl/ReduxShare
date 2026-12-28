@@ -1,0 +1,8 @@
+{
+  "title": "STACK Moodle question",
+  "instructions": [
+    "Solve step by step internally and return the value for each input box.",
+    "Write answers in STACK input syntax: ^ for powers, * for multiplication, pi for π, sqrt(...) for roots, no LaTeX delimiters.",
+    "Return one action per input box using its slotIndex."
+  ]
+}

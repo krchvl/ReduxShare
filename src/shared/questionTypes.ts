@@ -22,6 +22,12 @@ export const MOODLE_QUESTION_TYPE_LABELS: Record<string, { ru: string; en: strin
   calculatedsimple: { ru: "Вычисляемый (простой)", en: "Calculated (simple)" },
   calculatedmulti: { ru: "Вычисляемый с вариантами", en: "Calculated multiple-choice" },
   random: { ru: "Случайный вопрос", en: "Random question" },
+  stack: { ru: "STACK (математика)", en: "STACK (mathematics)" },
+  formulas: { ru: "Формулы", en: "Formulas" },
+  algebra: { ru: "Алгебра", en: "Algebra" },
+  varnumeric: { ru: "Числовая переменная", en: "Variable numeric" },
+  varnumericset: { ru: "Набор числовых переменных", en: "Variable numeric set" },
+  varselection: { ru: "Выбор переменной", en: "Variable select" },
 };
 
 export function getQuestionTypeLabel(

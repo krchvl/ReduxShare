@@ -115,8 +115,14 @@ export async function typeTextHumanLike(
   return previousValue !== nextValue;
 }
 
-export function setTextAnswerValue(input: HTMLInputElement, label: string) {
-  const nextValue = convertLatexTokensToSymbols(label).trim();
+export function setTextAnswerValue(
+  input: HTMLInputElement,
+  label: string,
+  options: { convertLatex?: boolean } = {},
+) {
+  const nextValue = (
+    options.convertLatex === false ? label : convertLatexTokensToSymbols(label)
+  ).trim();
 
   if (!nextValue) {
     return false;

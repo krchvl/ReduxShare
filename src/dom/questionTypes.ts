@@ -10,6 +10,8 @@ import {
   MATCHING_QUESTION_TYPES,
   SELECTABLE_QUESTION_TYPES,
   SUPPORTED_AUTO_SELECT_QUESTION_TYPES,
+  SUPPORTED_WIDGET_QUESTION_TYPES,
+  SYMBOLIC_ANSWER_QUESTION_TYPES,
   TEXT_INPUT_QUESTION_TYPES,
 } from "../model";
 
@@ -22,6 +24,16 @@ export function getSecondQuestionClass(questionNode: Element) {
   }
 
   return classNames[1] ?? null;
+}
+
+export function isSupportedWidgetQuestionType(questionNode: Element) {
+  const questionType = getSecondQuestionClass(questionNode);
+  return questionType !== null && SUPPORTED_WIDGET_QUESTION_TYPES.has(questionType);
+}
+
+export function isSymbolicAnswerQuestionNode(questionNode: Element) {
+  const questionType = getSecondQuestionClass(questionNode);
+  return questionType !== null && SYMBOLIC_ANSWER_QUESTION_TYPES.has(questionType);
 }
 
 export function isMatchingQuestionTypeName(questionType: string | null | undefined) {

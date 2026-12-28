@@ -32,6 +32,7 @@ export const DRAG_TEXT_QUESTION_TYPES = new Set(["ddwtos"]);
 export const DRAG_MARKER_QUESTION_TYPES = new Set(["ddmarker"]);
 export const DRAG_IMAGE_OR_TEXT_QUESTION_TYPES = new Set(["ddimageortext"]);
 export const ESSAY_QUESTION_TYPES = new Set(["essay"]);
+export const SYMBOLIC_ANSWER_QUESTION_TYPES = new Set(["stack", "formulas", "algebra"]);
 export const AI_ONLY_QUESTION_TYPES = new Set([...ESSAY_QUESTION_TYPES]);
 export const AI_DISABLED_QUESTION_TYPES = new Set(["ddimageortext", "ddmarker"]);
 export const SUPPORTED_REVIEW_QUESTION_TYPES = new Set([

@@ -56,6 +56,7 @@ import {
   getSecondQuestionClass,
   isChoiceQuestionType,
   isMatchingQuestionNode,
+  isSymbolicAnswerQuestionNode,
 } from "../../dom/questionTypes";
 import { isExtensionContextValid, logReduxShareWarning } from "../../logic/runtime";
 import { canUseAuthenticatedQuizFeatures } from "../../logic/settings";
@@ -938,6 +939,15 @@ export function getSelectableAnswerControls(questionNode: Element) {
   );
 }
 
+export function hasEditableAnswerControls(questionNode: Element) {
+  return (
+    getTextAnswerInputs(questionNode).length > 0 ||
+    getEssayAnswerTextareas(questionNode).length > 0 ||
+    getSelectableAnswerControls(questionNode).length > 0 ||
+    getChoiceAnswerInputs(questionNode).length > 0
+  );
+}
+
 export function findSelectOptionByLabel(select: HTMLSelectElement, label: string) {
   const options = Array.from(select.options).filter((option) => option.value);
   const targetKeys = getAnswerLabelMatchKeys(label);
@@ -986,7 +996,11 @@ export function getEssayAnswerTextareas(questionNode: Element) {
 
 export function selectTextAnswerByLabel(questionNode: Element, label: string) {
   const input = getTextAnswerInputs(questionNode)[0];
-  return input ? setTextAnswerValue(input, label) : false;
+  return input
+    ? setTextAnswerValue(input, label, {
+        convertLatex: !isSymbolicAnswerQuestionNode(questionNode),
+      })
+    : false;
 }
 
 export function getSelectSubIndex(select: HTMLSelectElement) {

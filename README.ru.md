@@ -112,6 +112,11 @@ ReduxShare не связан с Moodle, Google или какими-либо ин
 | Calculated                   | `calculated`       |    ✅     |          ✅          |        🔴         | ✅  |
 | Calculated multi-choice      | `calculatedmulti`  |    ✅     |          ✅          |        🔴         | ✅  |
 | Calculated simple            | `calculatedsimple` |    ✅     |          ✅          |        🔴         | ✅  |
+| STACK                        | `stack`            |    ✅     |          🔴          |        🔴         | ✅  |
+| Formulas                     | `formulas`         |    ✅     |          🔴          |        🔴         | ✅  |
+| Algebra                      | `algebra`          |    ✅     |          🔴          |        🔴         | ✅  |
+| Variable numeric             | `varnumeric`       |    ✅     |          🔴          |        🔴         | ✅  |
+| Variable numeric set         | `varnumericset`    |    ✅     |          🔴          |        🔴         | ✅  |
 | Drag and drop into text      | `ddwtos`           |    ✅     |          ✅          |        🔴         | ✅  |
 | Drag and drop markers        | `ddmarker`         |    🟡     |          ✅          |        🔴         | 🔴  |
 | Drag and drop onto image     | `ddimageortext`    |    🟡     |          ✅          |        🔴         | 🔴  |
@@ -127,6 +132,8 @@ ReduxShare не связан с Moodle, Google или какими-либо ин
 | True/False                   | `truefalse`        |    ✅     |          ✅          |        ✅         | ✅  |
 
 🟡 в колонке **Внутренние источники** для `essay` означает доступность общих **примеров с голосованием**; точные ответы и статистика по вариантам к эссе неприменимы.
+
+Типы сторонних плагинов (`stack`, `formulas`, `algebra`, `varnumeric`, `varnumericset`) получают виджет `R`, как только в вопросе есть редактируемое поле ответа, выпадающий список или выбор варианта — хотя отдельного парсера под них нет. Ответ вписывается в поле как есть (без конвертации TeX: эти плагины ждут синтаксис вида `3*x^2+2`), на каждое поле — свой виджет, ответы ИИ применяются по полям. Внутренние и внешние источники для них пусты, потому что процедурно сгенерированные числа разные в каждой попытке и хеш вопроса никогда не совпадает между пользователями.
 
 ## Установка
 

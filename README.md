@@ -111,6 +111,11 @@ Minimal permissions (`storage`, `activeTab`, `alarms`), content scripts scoped t
 | Calculated                   | `calculated`       |   ✅    |        ✅        |        🔴        |    ✅    |
 | Calculated multi-choice      | `calculatedmulti`  |   ✅    |        ✅        |        🔴        |    ✅    |
 | Calculated simple            | `calculatedsimple` |   ✅    |        ✅        |        🔴        |    ✅    |
+| STACK                        | `stack`            |   ✅    |        🔴        |        🔴        |    ✅    |
+| Formulas                     | `formulas`         |   ✅    |        🔴        |        🔴        |    ✅    |
+| Algebra                      | `algebra`          |   ✅    |        🔴        |        🔴        |    ✅    |
+| Variable numeric             | `varnumeric`       |   ✅    |        🔴        |        🔴        |    ✅    |
+| Variable numeric set         | `varnumericset`    |   ✅    |        🔴        |        🔴        |    ✅    |
 | Drag and drop into text      | `ddwtos`           |   ✅    |        ✅        |        🔴        |    ✅    |
 | Drag and drop markers        | `ddmarker`         |   🟡    |        ✅        |        🔴        |    🔴    |
 | Drag and drop onto image     | `ddimageortext`    |   🟡    |        ✅        |        🔴        |    🔴    |
@@ -124,6 +129,8 @@ Minimal permissions (`storage`, `activeTab`, `alarms`), content scripts scoped t
 | Random short-answer matching | `randomsamatch`    |   ✅    |        ✅        |        ✅        |    ✅    |
 | Select missing words         | `gapselect`        |   ✅    |        ✅        |        ✅        |    ✅    |
 | True/False                   | `truefalse`        |   ✅    |        ✅        |        ✅        |    ✅    |
+
+Plugin question types (`stack`, `formulas`, `algebra`, `varnumeric`, `varnumericset`) get the `R` widget as soon as the question exposes an editable answer field, a dropdown or a choice control — even though the extension has no type-specific parser for them. Answers are typed into the field as-is (no TeX conversion, since these plugins expect calculator syntax such as `3*x^2+2`), one widget per field, and AI answers are applied field by field. Internal and external sources stay empty because procedurally generated numbers differ per attempt, so the question hash never matches between users.
 
 🟡 in the **Internal Sources** column for `essay` means the shared answer **examples with voting** are available; exact answers and per-option statistics do not apply to essay questions.
 
